@@ -1,0 +1,938 @@
+{
+ "P01": {
+  "and": [
+   {
+    "cmp": [
+     "amount",
+     ">",
+     500
+    ]
+   },
+   {
+    "cmp": [
+     "preapproved",
+     "==",
+     false
+    ]
+   }
+  ]
+ },
+ "P02": {
+  "and": [
+   {
+    "cmp": [
+     "has_receipt",
+     "==",
+     true
+    ]
+   },
+   {
+    "or": [
+     {
+      "cmp": [
+       "amount",
+       "<",
+       100
+      ]
+     },
+     {
+      "cmp": [
+       "preapproved",
+       "==",
+       true
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "P03": {
+  "and": [
+   {
+    "or": [
+     {
+      "cmp": [
+       "amount",
+       ">=",
+       75
+      ]
+     },
+     {
+      "cmp": [
+       "category",
+       "==",
+       "lodging"
+      ]
+     }
+    ]
+   },
+   {
+    "not": {
+     "and": [
+      {
+       "cmp": [
+        "category",
+        "==",
+        "meals"
+       ]
+      },
+      {
+       "cmp": [
+        "amount",
+        "<",
+        100
+       ]
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "P04": {
+  "and": [
+   {
+    "cmp": [
+     "category",
+     "==",
+     "travel"
+    ]
+   },
+   {
+    "or": [
+     {
+      "cmp": [
+       "is_international",
+       "==",
+       true
+      ]
+     },
+     {
+      "cmp": [
+       "amount",
+       ">",
+       2000
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "P05": {
+  "and": [
+   {
+    "or": [
+     {
+      "cmp": [
+       "employee_level",
+       "==",
+       "manager"
+      ]
+     },
+     {
+      "cmp": [
+       "employee_level",
+       "==",
+       "director"
+      ]
+     }
+    ]
+   },
+   {
+    "cmp": [
+     "department",
+     "==",
+     "finance"
+    ]
+   }
+  ]
+ },
+ "P06": {
+  "and": [
+   {
+    "cmp": [
+     "employee_level",
+     "!=",
+     "executive"
+    ]
+   },
+   {
+    "or": [
+     {
+      "and": [
+       {
+        "cmp": [
+         "client_billable",
+         "==",
+         true
+        ]
+       },
+       {
+        "cmp": [
+         "days_since_expense",
+         ">",
+         30
+        ]
+       }
+      ]
+     },
+     {
+      "and": [
+       {
+        "cmp": [
+         "client_billable",
+         "==",
+         false
+        ]
+       },
+       {
+        "cmp": [
+         "days_since_expense",
+         ">",
+         60
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "P07": {
+  "or": [
+   {
+    "and": [
+     {
+      "cmp": [
+       "category",
+       "==",
+       "equipment"
+      ]
+     },
+     {
+      "cmp": [
+       "department",
+       "==",
+       "engineering"
+      ]
+     },
+     {
+      "cmp": [
+       "client_billable",
+       "==",
+       false
+      ]
+     },
+     {
+      "cmp": [
+       "amount",
+       ">",
+       5000
+      ]
+     }
+    ]
+   },
+   {
+    "and": [
+     {
+      "cmp": [
+       "category",
+       "==",
+       "equipment"
+      ]
+     },
+     {
+      "or": [
+       {
+        "cmp": [
+         "department",
+         "!=",
+         "engineering"
+        ]
+       },
+       {
+        "cmp": [
+         "client_billable",
+         "==",
+         true
+        ]
+       }
+      ]
+     },
+     {
+      "cmp": [
+       "amount",
+       ">",
+       1000
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "P08": {
+  "and": [
+   {
+    "or": [
+     {
+      "and": [
+       {
+        "cmp": [
+         "category",
+         "==",
+         "lodging"
+        ]
+       },
+       {
+        "cmp": [
+         "amount",
+         ">",
+         300
+        ]
+       }
+      ]
+     },
+     {
+      "cmp": [
+       "category",
+       "==",
+       "travel"
+      ]
+     }
+    ]
+   },
+   {
+    "cmp": [
+     "client_billable",
+     "==",
+     false
+    ]
+   }
+  ]
+ },
+ "P09": {
+  "and": [
+   {
+    "cmp": [
+     "category",
+     "==",
+     "training"
+    ]
+   },
+   {
+    "or": [
+     {
+      "cmp": [
+       "employee_level",
+       "==",
+       "staff"
+      ]
+     },
+     {
+      "cmp": [
+       "employee_level",
+       "==",
+       "manager"
+      ]
+     }
+    ]
+   },
+   {
+    "cmp": [
+     "preapproved",
+     "==",
+     true
+    ]
+   }
+  ]
+ },
+ "P10": {
+  "and": [
+   {
+    "cmp": [
+     "category",
+     "==",
+     "meals"
+    ]
+   },
+   {
+    "not": {
+     "and": [
+      {
+       "cmp": [
+        "amount",
+        "<=",
+        50
+       ]
+      },
+      {
+       "cmp": [
+        "has_receipt",
+        "==",
+        true
+       ]
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "P11": {
+  "and": [
+   {
+    "cmp": [
+     "category",
+     "==",
+     "lodging"
+    ]
+   },
+   {
+    "cmp": [
+     "employee_level",
+     "!=",
+     "executive"
+    ]
+   },
+   {
+    "or": [
+     {
+      "and": [
+       {
+        "cmp": [
+         "is_international",
+         "==",
+         false
+        ]
+       },
+       {
+        "cmp": [
+         "amount",
+         ">",
+         300
+        ]
+       }
+      ]
+     },
+     {
+      "and": [
+       {
+        "cmp": [
+         "is_international",
+         "==",
+         true
+        ]
+       },
+       {
+        "cmp": [
+         "amount",
+         ">",
+         600
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "P12": {
+  "and": [
+   {
+    "cmp": [
+     "amount",
+     ">=",
+     500
+    ]
+   },
+   {
+    "cmp": [
+     "amount",
+     "<=",
+     1000
+    ]
+   }
+  ]
+ },
+ "P13": {
+  "and": [
+   {
+    "cmp": [
+     "data_class",
+     "==",
+     "restricted"
+    ]
+   },
+   {
+    "or": [
+     {
+      "cmp": [
+       "requester_role",
+       "==",
+       "admin"
+      ]
+     },
+     {
+      "and": [
+       {
+        "cmp": [
+         "requester_role",
+         "==",
+         "auditor"
+        ]
+       },
+       {
+        "cmp": [
+         "purpose",
+         "==",
+         "audit"
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "P14": {
+  "or": [
+   {
+    "cmp": [
+     "completed_training",
+     "==",
+     false
+    ]
+   },
+   {
+    "cmp": [
+     "has_nda",
+     "==",
+     false
+    ]
+   }
+  ]
+ },
+ "P15": {
+  "and": [
+   {
+    "cmp": [
+     "data_class",
+     "==",
+     "confidential"
+    ]
+   },
+   {
+    "or": [
+     {
+      "and": [
+       {
+        "cmp": [
+         "requester_role",
+         "==",
+         "contractor"
+        ]
+       },
+       {
+        "cmp": [
+         "has_nda",
+         "==",
+         true
+        ]
+       },
+       {
+        "cmp": [
+         "manager_approved",
+         "==",
+         true
+        ]
+       }
+      ]
+     },
+     {
+      "and": [
+       {
+        "cmp": [
+         "requester_role",
+         "==",
+         "employee"
+        ]
+       },
+       {
+        "cmp": [
+         "completed_training",
+         "==",
+         true
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "P16": {
+  "and": [
+   {
+    "cmp": [
+     "subject_is_minor",
+     "==",
+     true
+    ]
+   },
+   {
+    "or": [
+     {
+      "cmp": [
+       "purpose",
+       "==",
+       "marketing"
+      ]
+     },
+     {
+      "cmp": [
+       "consent_given",
+       "==",
+       false
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "P17": {
+  "and": [
+   {
+    "or": [
+     {
+      "cmp": [
+       "requester_role",
+       "==",
+       "contractor"
+      ]
+     },
+     {
+      "cmp": [
+       "requester_role",
+       "==",
+       "employee"
+      ]
+     }
+    ]
+   },
+   {
+    "cmp": [
+     "completed_training",
+     "==",
+     true
+    ]
+   }
+  ]
+ },
+ "P18": {
+  "and": [
+   {
+    "cmp": [
+     "purpose",
+     "==",
+     "analytics"
+    ]
+   },
+   {
+    "or": [
+     {
+      "and": [
+       {
+        "cmp": [
+         "region",
+         "==",
+         "eu"
+        ]
+       },
+       {
+        "cmp": [
+         "data_class",
+         "!=",
+         "public"
+        ]
+       }
+      ]
+     },
+     {
+      "and": [
+       {
+        "cmp": [
+         "region",
+         "!=",
+         "eu"
+        ]
+       },
+       {
+        "or": [
+         {
+          "cmp": [
+           "data_class",
+           "==",
+           "confidential"
+          ]
+         },
+         {
+          "cmp": [
+           "data_class",
+           "==",
+           "restricted"
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "P19": {
+  "and": [
+   {
+    "cmp": [
+     "account_age_days",
+     "<",
+     30
+    ]
+   },
+   {
+    "cmp": [
+     "data_class",
+     "==",
+     "internal"
+    ]
+   },
+   {
+    "cmp": [
+     "requester_role",
+     "!=",
+     "admin"
+    ]
+   },
+   {
+    "not": {
+     "and": [
+      {
+       "cmp": [
+        "requester_role",
+        "==",
+        "employee"
+       ]
+      },
+      {
+       "cmp": [
+        "manager_approved",
+        "==",
+        true
+       ]
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "P20": {
+  "and": [
+   {
+    "cmp": [
+     "consent_given",
+     "==",
+     true
+    ]
+   },
+   {
+    "or": [
+     {
+      "cmp": [
+       "purpose",
+       "==",
+       "support"
+      ]
+     },
+     {
+      "cmp": [
+       "requester_role",
+       "==",
+       "auditor"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "P21": {
+  "and": [
+   {
+    "cmp": [
+     "purpose",
+     "==",
+     "support"
+    ]
+   },
+   {
+    "or": [
+     {
+      "cmp": [
+       "data_class",
+       "==",
+       "public"
+      ]
+     },
+     {
+      "cmp": [
+       "data_class",
+       "==",
+       "internal"
+      ]
+     },
+     {
+      "and": [
+       {
+        "cmp": [
+         "data_class",
+         "==",
+         "confidential"
+        ]
+       },
+       {
+        "cmp": [
+         "completed_training",
+         "==",
+         true
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "P22": {
+  "and": [
+   {
+    "or": [
+     {
+      "cmp": [
+       "data_class",
+       "==",
+       "restricted"
+      ]
+     },
+     {
+      "and": [
+       {
+        "cmp": [
+         "data_class",
+         "==",
+         "confidential"
+        ]
+       },
+       {
+        "cmp": [
+         "requester_role",
+         "==",
+         "contractor"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "cmp": [
+     "requester_role",
+     "!=",
+     "auditor"
+    ]
+   }
+  ]
+ },
+ "P23": {
+  "and": [
+   {
+    "cmp": [
+     "purpose",
+     "==",
+     "analytics"
+    ]
+   },
+   {
+    "cmp": [
+     "data_class",
+     "==",
+     "confidential"
+    ]
+   },
+   {
+    "or": [
+     {
+      "cmp": [
+       "region",
+       "==",
+       "eu"
+      ]
+     },
+     {
+      "cmp": [
+       "requester_role",
+       "==",
+       "contractor"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "P24": {
+  "and": [
+   {
+    "cmp": [
+     "purpose",
+     "==",
+     "marketing"
+    ]
+   },
+   {
+    "cmp": [
+     "consent_given",
+     "==",
+     true
+    ]
+   },
+   {
+    "cmp": [
+     "subject_is_minor",
+     "==",
+     false
+    ]
+   },
+   {
+    "or": [
+     {
+      "cmp": [
+       "region",
+       "!=",
+       "eu"
+      ]
+     },
+     {
+      "cmp": [
+       "data_class",
+       "==",
+       "public"
+      ]
+     },
+     {
+      "cmp": [
+       "data_class",
+       "==",
+       "internal"
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}
