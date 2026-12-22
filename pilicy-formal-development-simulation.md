@@ -42,7 +42,7 @@ The model, the reference and the Catala program were written by hand by one auth
 
 | Reader | Start here |
 | --- | --- |
-| Policy owner or SME | [Mortgage example](#1-one-mortgage-decision-through-the-whole-lifecycle) · [Visual authoring](#5-visual-authoring-and-sme-workflows) · [Findings](#8-policy-quality-findings) · [Simulation](#11-test-generation-and-simulation) |
+| Policy owner or SME | [Mortgage example](#1-one-mortgage-decision-through-the-whole-lifecycle) · [Visual authoring](#5-visual-authoring-and-sme-workflows) · [Interface and experience](#the-experience-the-interface-has-to-deliver) · [Findings](#8-policy-quality-findings) · [Simulation](#11-test-generation-and-simulation) |
 | Engineer | [Gap analysis](#2-gap-analysis-of-the-repository) · [Architecture](#3-architecture) · [Policy model and IR](#4-the-policy-model-and-the-intermediate-representation) · [Catala](#9-compile-to-catala-and-execute) · [Technology](#13-technology-choices-and-trade-offs) |
 | Verifier or release reviewer | [Verification](#10-verification-strategy-and-its-limits) · [Governance](#12-governance-and-the-execution-api) · [Failure modes](#14-failure-modes-and-what-to-do-about-them) · [Reproduction](#16-reproduce-the-measurements) |
 | Planner | [Roadmap](#15-roadmap-from-mvp-to-production) |
@@ -492,6 +492,89 @@ The editor is structured. A user cannot draw an arbitrary shape or a backward ed
 
 Nested conditions are a condition tree. A diamond can hold a compound test such as "purchase and price below appraisal" and expand on click. A reusable rule is a definition with parameters, shown as its own node and referenced wherever it is used: `ltv_whole_percent` appears twice in the pilot. A cross-policy reference imports another policy's published decision by digest, and a new version of that policy marks the importer as needing re-verification.
 
+### The experience the interface has to deliver
+
+The parts above say what can be edited. This part says what the product should be like to use, which is what an SME will judge it on. Seven principles follow from the work the user is actually doing: reading a legal text and deciding whether a model of it is right.
+
+| Principle | What the user sees |
+| --- | --- |
+| The clause is always in view | Any screen that shows logic shows the text it came from beside it. Selecting a shape scrolls the document to its clause and back |
+| One decision at a time | Review is a queue. Each proposal or finding is one card with one question, answered by accept, edit or reject, with a key for each |
+| Consequences before commitment | Every edit shows what it changes before it is saved: decisions reached, cases that flip, findings opened or closed |
+| Evidence is shown as what it is | Four marks used everywhere, each with its own shape, colour and word: reviewed, solver-checked, tested, not checked. Each opens to who, when, over what and how many |
+| Nothing is lost | A draft saves on every command. Every action can be undone, and the history reads as a list of sentences |
+| The user's language | "$160,002" and "Section B7-1-01", never cents or internal IDs. Explanations are sentences built from the trace |
+| Calm by default | Catala, the IR and solver queries sit in a drawer for those who want them. The default screen shows the policy and nothing else |
+
+### The workspace
+
+One screen carries the work. The document is on the left, the canvas in the middle, the selected item on the right, and cases along the bottom. The sketch below uses the pilot's content. The marks ●, ◆ and ▲ stand for reviewed, solver-checked and tested.
+
+```text
+┌───────────────────────────────────────────────────────────────────────────────────────────────────┐
+│ Mortgage insurance · Draft B from A · WHAT IF       6 of 7 clauses · 3 findings open   [ Submit ] │
+├───────────────────────────┬────────────────────────────────────────┬──────────────────────────────┤
+│ SOURCE                    │ DECISION  pmi_required  Map·Chart·Table│ INSPECTOR                    │
+│                           │                                        │                              │
+│ B7-1-01 General           │   ◇ Other credit enhancement?          │ LTV test                     │
+│ Requirements              │       yes: Not required                │ Clause C2 ● reviewed         │
+│                           │   ◇ Conventional first mortgage?       │                              │
+│ ▌Unless the lender has    │       no: Not required                 │ mi_ltv_percent > [ 78 ]      │
+│ ▌provided another…        │   ◇ LTV above 78?   (changed)          │ was 80 in revision A         │
+│ ▌LTV ratio greater        │       yes: Required                    │                              │
+│ ▌than 80%…                │       no: Not required                 │ WHAT THIS CHANGES            │
+│                           │                                        │ 3 decisions reached          │
+│ ░ (For this purpose, the  │                                        │ Insurance newly required     │
+│ ░ LTV ratio is…) not      │                                        │ where LTV is 79 or 80        │
+│ ░ mapped yet              │                                        │ ◆ solver-checked             │
+├───────────────────────────┴────────────────────────────────────────┴──────────────────────────────┤
+│ CASES    Revision A · 80    Revision B · 78    4 of 12 changed        ▲ both runtimes agree       │
+│ MI-03    Balance $160,000   LTV 80       No       Yes                 click to trace on chart     │
+│ MI-10    New York, $158,000 LTV 76       No       No, reason 429      downstream only             │
+└───────────────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+- **The top bar always answers three questions:** which policy and revision, which mode, and what still blocks submission.
+- **Selection is shared.** Choosing a clause, a shape, a finding or a case highlights the related items in every pane.
+- **The path lights up.** Clicking a case draws its route through the chart, with the value at each test. In a comparison the two versions' routes are drawn in two colours, so the reviewer sees where they part.
+- **The canvas lays itself out.** Users never drag wires. The map reads left to right and a decision top to bottom. When the model changes, shapes move with a short animation so the reader keeps their place. Zooming out collapses detail to decision names.
+
+### Six moments that decide how it feels
+
+1. **First upload.** The document appears split into clauses within seconds, and proposals stream in section by section. The screen is never empty and never shows a spinner alone.
+2. **The review queue.** Proposals arrive ordered by how much depends on them. Each card shows the clause, the proposed rule in a sentence, and its evidence marks. Accepting several at once is offered only where independent formalizations agree and no numeric boundary is involved, and each acceptance is still recorded by name.
+3. **An edit.** Typing 78 over 80 changes the shape at once and marks it as changed. The reference evaluator gives a first list of changed cases within about two seconds. The solver's exact region and the Catala confirmation follow in the background and replace the provisional marks when they arrive.
+4. **A finding.** The card shows the two readings side by side, one concrete case on which they differ with the differing outcome highlighted, and buttons for the resolutions that apply. Choosing one asks for a reason in a sentence and closes the card.
+5. **A status that is not an answer.** `unknown`, `unsupported` and the other statuses each have a plain sentence and a next action: "This loan has no appraised value, and New York loans need one. Add the value or exclude the loan."
+6. **Approval.** The approver gets one page: what the text changed, what the model changed, the region of cases affected, the open questions and who decided each one. It should be readable in five minutes.
+
+### Visual language
+
+- **Colour carries meaning and nothing else.** Surfaces are neutral. Green marks an outcome supported by a clause, amber one that exists because a reviewer confirmed it, red a blocking finding, blue a change in this draft, and a grey hatch anything stale and being recomputed. The diagrams in this report already follow the first two.
+- **Never colour alone.** Every state also has a shape or a word, so the interface works for colour-blind users and in print.
+- **Typography separates voices.** The policy text is set like a document. Interface text uses one sans-serif family. Monospace appears only in the drawer that shows code. Money and counts use tabular figures so columns align.
+- **Light and dark themes** come from one set of design tokens, which also hold spacing, type sizes and the semantic colours.
+
+### Quality bar
+
+These are proposed targets, to be tuned in the first sessions with users.
+
+| Measure | Target | Checked by |
+| --- | --- | --- |
+| Response to an edit | Views redraw within 100 ms | Automated timing on the pilot |
+| First changed cases after an edit | Within 2 seconds from the reference evaluator, full confirmation in the background with visible progress | Automated timing |
+| Canvas | Smooth panning and zooming with 200 shapes on screen. Larger maps collapse into groups | Frame-rate test |
+| Keyboard | Every review action has a key. A full review can be done without a pointer | Scripted walkthrough |
+| Accessibility | WCAG 2.2 level AA. The table view is the non-visual equivalent of the chart | Automated audit and a screen-reader pass |
+| Learnability | A reviewer new to the product resolves a first finding within 15 minutes without help | Five observed sessions |
+| Usability score | System Usability Scale of 80 or above across those sessions. 68 is the commonly cited average | Questionnaire after each session |
+| Review speed | Median time to confirm or correct a proposal, recorded per clause | Product telemetry, no target until measured |
+| Recovery | No action without undo, no dialog without a way out | Design review |
+
+### Design before build
+
+Draw the workspace, the finding card and the approval page as a clickable prototype on the pilot's real data, and put it in front of five reviewers before writing the editor. Change it, then build. This is the one step in the plan that needs people outside the project, and it is cheaper than discovering after phase 2 that review is slow.
+
 ### Where the visual approach stops
 
 - **Charts do not scale.** A decision with many independent conditions draws as a chart with many paths. The same decision is always available as a table, and the editor should suggest splitting a decision into named sub-decisions when a chart grows past roughly eight diamonds. That number is a starting guess to tune with users.
@@ -764,6 +847,7 @@ The API never guesses. Missing context returns `unknown`, and a bundle that fail
 | Model store | Canonical JSON files, one record per file, an event log, and a rebuildable SQLite index. Move the write path to PostgreSQL when several people edit at once | A graph database. Git as the only store | The graph is small: the fixtures hold 65 and 88 rules. Traversals run in memory. A graph database adds a second place where truth could live. Git gives diffs and history for free and gives SMEs nothing they can use, so keep the files Git-friendly without making Git the interface |
 | Service | Python with FastAPI and Pydantic | A separate service in another language | The compiler, evaluator and agents are Python. One language keeps the solo-maintainer cost down |
 | Canvas | React and TypeScript, React Flow for both canvases, ELK for automatic layout, a grid for decision tables | bpmn.io's DMN editor. Blockly. Cytoscape.js | The DMN editor is mature and would tie the model to DMN and FEEL, which have no base-rule-and-exception form. The existing DMN exports stay as views. Blockly guarantees well-formed input and is not a flowchart. Cytoscape draws large graphs well and edits poorly |
+| Interface components | Accessible unstyled primitives such as Radix UI, styled with Tailwind CSS and one set of design tokens | A full kit such as Material UI or Ant Design | A full kit is faster to start, makes the product look like every other tool built on it, and its styling fights a custom canvas. Primitives give correct keyboard and screen-reader behaviour and leave the look to the tokens |
 | Schemas | JSON Schema for the model, IR and contracts. LinkML for the vocabulary, as today | A custom type system | Already in use here. Contracts must reach API clients as JSON Schema anyway |
 | Solver | Z3 through its Python package | cvc5. The existing bounded enumerator. Catala's solver mode | Z3 answered every pilot query. Keep the enumerator as a cross-check on small domains. Add cvc5 only if a measured disagreement or timeout justifies it |
 | Execution | Catala interpreter for simulation. A compiled Catala backend for the API after a parity gate. The Python reference always | Run the IR only. A DMN engine | Discussed in section 9. DMN engines have no mechanized semantics and self-reported conformance |
@@ -790,6 +874,7 @@ The API never guesses. Missing context returns `unknown`, and a bundle that fail
 | 11 | A suite count is read as portfolio impact | Both are "number of cases changed" | Separate tables, origin labels, denominators always shown |
 | 12 | Too little of a real policy is computable | 18 of 88 privacy rules compile today | Measure the computable share of the target policy family in the first phase and position the product accordingly. Controls keep value even where decisions do not compile |
 | 13 | One maintainer cannot keep three implementations of the semantics aligned | Reference, emitter and solver adapter must stay independent | Keep the first language small. Generate conformance cases from one specification. Add constructs one at a time |
+| 14 | The interface looks finished and is slow to work in | Polish is easier to judge than review speed | A tested prototype before the build. Keyboard-first review. Time per clause measured in every session |
 
 ## 15. Roadmap from MVP to production
 
@@ -799,7 +884,7 @@ Each phase ends in something usable and a test that can fail. The effort column 
 | --- | --- | --- | --- |
 | 0 · Make the base safe | Turn the five defects in section 2 into regression tests and fix them. Add a strict admission function outside the legacy exporter | All five caught. A changed exception invalidates old evidence. The existing fixture expectations still pass | 1 to 2 weeks |
 | 1 · Pilot without a UI | Model schema with clauses, facts, statements, decisions, findings. IR v2 with decisions, priority and the ratio and rounding constructs. Reference evaluator, Z3 adapter, Catala emitter and runner, parity harness | The mortgage pilot is regenerated from a model file: the emitted Catala replaces the hand-written one and still agrees on all 6,020 runs. The same 14 solver results come from the adapter, not from a script. All four seeded defects are caught | 4 to 6 weeks |
-| 2 · MVP workbench, one user, local | Upload, clause inventory, extraction as proposals. Source, map and decision views. Structured flowchart and table editing. Findings with witnesses and dispositions. Contracts. Manual and generated cases. Version comparison. An evidence report | A reviewer who has not seen the pilot takes the two guide topics from upload to an approved candidate, and resolves the eight findings of section 1 in the interface. Deleting all layout state loses nothing. Time per clause is recorded | 8 to 12 weeks |
+| 2 · MVP workbench, one user, local | A clickable prototype tested with five reviewers, then design tokens and components. Upload, clause inventory, extraction as proposals. Source, map and decision views. Structured flowchart and table editing. Findings with witnesses and dispositions. Contracts. Manual and generated cases. Version comparison. An evidence report | A reviewer who has not seen the pilot takes the two guide topics from upload to an approved candidate, and resolves the eight findings of section 1 in the interface. Deleting all layout state loses nothing. The quality bar in section 5 is met and time per clause is recorded | 10 to 14 weeks |
 | 3 · Real data | Dataset profiling, mapping with checks and sign-off, recorded-decision replay, cohorts, property tests, regression packs | A mapped file runs end to end with rejects explained. A deliberately mis-scaled column is caught before any result is shown | 4 to 6 weeks |
 | 4 · Governance | Several users, roles, approvals bound to digests, publication registry, audit log, PostgreSQL write path, forks | An author cannot approve their own change. A stale edit is rejected. A published bundle can be withdrawn and a past run replayed | 6 to 8 weeks |
 | 5 · Execution API | Compiled backend with a parity gate, versioned endpoints, shadow mode, monitoring | Shadow and active versions run side by side on recorded requests with every difference explained. A tampered bundle is refused | 4 to 6 weeks |
@@ -809,7 +894,7 @@ Phases 0 to 2 are the MVP. Phases 3 to 5 make it a product a second organization
 
 **Stop conditions.** Stop and rethink if, after phase 1, the emitted Catala cannot be made to agree with the reference on the pilot. Stop if, in phase 2, fewer than about a third of the clauses in the target policy family turn out to be computable decisions, because the product is then mostly a review and controls tool and should be designed as one. Stop if a reviewer needs more time to correct a proposal than to write the rule from the text.
 
-**What not to build yet.** A graph database, multi-tenant hosting, branch merging, a second solver, proofs in a proof assistant, and automated operational decisions.
+**What not to build yet.** A graph database, multi-tenant hosting, branch merging, real-time co-editing, a phone layout, a second solver, proofs in a proof assistant, and automated operational decisions.
 
 ## 16. Reproduce the measurements
 
