@@ -1,0 +1,64 @@
+{
+ "admitted_cases": 3010,
+ "parity": {
+  "a": {
+   "agree": 3010,
+   "of": 3010
+  },
+  "b": {
+   "agree": 3010,
+   "of": 3010
+  }
+ },
+ "seeded_defects": {
+  "mutant_boundary": {
+   "cases_exposing_it": 509,
+   "named_cases_exposing_it": [
+    "MI-03",
+    "MI-04"
+   ]
+  },
+  "mutant_no_new_york": {
+   "cases_exposing_it": 764,
+   "named_cases_exposing_it": [
+    "MI-09",
+    "MI-10"
+   ]
+  },
+  "mutant_no_enhancement": {
+   "cases_exposing_it": 109,
+   "named_cases_exposing_it": [
+    "MI-06"
+   ]
+  },
+  "mutant_rounding": {
+   "cases_exposing_it": 22,
+   "named_cases_exposing_it": []
+  }
+ },
+ "version_delta_on_generated_suite": {
+  "insurance_changed": 560,
+  "absence_reason_changed_only": 86,
+  "any_output_changed": 646,
+  "insurance_required_a": 716,
+  "insurance_required_b": 1276
+ },
+ "gap": {
+  "typechecks": true,
+  "fails_at_run_time": true
+ },
+ "conflict": {
+  "typechecks": true,
+  "fails_at_run_time": true
+ },
+ "catala_input_schema_matches_contract": true,
+ "catala_exception_tree_pmi_required": [
+  {
+   "base": "pmi_rule",
+   "exceptions": [
+    "other_credit_enhancement"
+   ]
+  }
+ ],
+ "catala": "1.3.2"
+}
