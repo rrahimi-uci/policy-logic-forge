@@ -16,6 +16,7 @@ import json
 import random
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 HERE = Path(__file__).parent
 PROGRAM = HERE / "mortgage_insurance.catala_en"
@@ -60,11 +61,12 @@ def reference(c, threshold=80, rounded=True):
 
 
 # ------------------------------------------------------------------- solver
-def solver_checks():
+def encoding():
+    """Variables, the admitted domain and the insurance test. Shared with policy_ops.py."""
     import z3 as z
 
     conv, purchase, ny, coop, enh, has_appr = z.Bools("conv purchase ny coop enh has_appraisal")
-    upb, sales, appraised, orig_value, upb2 = z.Ints("upb sales appraised orig_value upb2")
+    upb, sales, appraised, orig_value = z.Ints("upb sales appraised orig_value")
     domain = z.And(
         z.Not(coop), upb > 0,
         z.Implies(purchase, z.And(sales > 0, has_appr)),
@@ -75,12 +77,23 @@ def solver_checks():
     standard_value = z.If(purchase, z.If(sales <= appraised, sales, appraised), orig_value)
     mi_value = z.If(ny, appraised, standard_value)
 
-    def over(value, t, rounded):
+    def over(value, t, rounded=True):
         # ltv_whole > t  <=>  10000 * upb >= (100 t + 1) * value, which keeps the query linear
         return 10000 * upb >= (100 * t + 1) * value if rounded else 100 * upb > t * value
 
     def pmi(t, rounded=True, value=None):
         return z.And(conv, over(mi_value if value is None else value, t, rounded), z.Not(enh))
+
+    return SimpleNamespace(z=z, conv=conv, purchase=purchase, ny=ny, enh=enh, upb=upb, orig_value=orig_value,
+                           domain=domain, defined=defined, standard_value=standard_value, mi_value=mi_value,
+                           over=over, pmi=pmi)
+
+
+def solver_checks():
+    e = encoding()
+    z, conv, purchase, ny, enh, upb, orig_value = e.z, e.conv, e.purchase, e.ny, e.enh, e.upb, e.orig_value
+    domain, defined, standard_value, mi_value, pmi = e.domain, e.defined, e.standard_value, e.mi_value, e.pmi
+    upb2 = z.Int("upb2")
 
     def absence(t):
         return z.And(ny, z.Not(pmi(t)), pmi(t, value=standard_value))

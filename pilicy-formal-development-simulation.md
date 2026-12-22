@@ -14,6 +14,8 @@ Three assumptions in the product brief do not hold as written. The plan replaces
 
 One earlier decision is reversed. The previous version of this plan deferred any user interface. The visual editor is now part of the first product milestone, because it is the product. The order still matters: the five defects in [section 2](#2-gap-analysis-of-the-repository) come first, since a canvas that shows a green mark over today's proof layer would mislead its user.
 
+A separate [product review](reports/policy-workbench-product-review.md) compares this plan with existing products, reviews the user experience and sets out where ontology languages belong. Its conclusions that change the plan are folded in below: set operations on policy models in [section 6](#operations-on-policy-models), comparison as a mode in [section 5](#comparing-two-models), and the vocabulary as a supplied input in [section 13](#13-technology-choices-and-trade-offs).
+
 ### What was measured for this report
 
 The pilot models one decision from the Fannie Mae Selling Guide: when primary mortgage insurance (PMI) is required. Everything is in [`research/mi_pilot`](research/mi_pilot/README.md) and can be rerun.
@@ -24,6 +26,7 @@ The pilot models one decision from the Fannie Mae Selling Guide: when primary mo
 | Catala program (Catala 1.3.2, built from source in a container) | Type-checks and runs. It agrees with the Python reference on 3,010 of 3,010 cases for each of two versions, across four outputs |
 | Four defects seeded into the Catala program | All four exposed. A rounding defect was exposed by 22 generated boundary cases and by none of the ten hand-named cases |
 | A program with a missing default, and one with two unordered definitions | Both type-check. Both fail only when a case reaches them |
+| Difference, intersection, union and contradiction of two models (Z3 5.5.0) | 22 of 22 queries returned the expected answer. A three-way merge with no record conflict undid a threshold change |
 
 The model, the reference and the Catala program were written by hand by one author from one reading. Their agreement shows that the chain can be made consistent. It says nothing about whether the reading is right, and no emitter or editor exists yet.
 
@@ -39,6 +42,7 @@ The model, the reference and the Catala program were written by hand by one auth
 | 6 | Catala compilation and formal verification | Compilation: feasible for computed decisions. Proof of the translation: not in the first releases | No mechanized semantics links this model to Catala. Catala's type checker does not catch gaps or conflicts |
 | 7 | Simulation and testing | Feasible | Generated inputs carry no independent expected answer. Expected answers must come from SME examples, stated properties or recorded past decisions |
 | 8 | Governance and execution API | Feasible, standard engineering | Automated operational use needs its own approval. Start as decision support |
+| 9 | Difference, intersection, union and contradiction of policy models (added after the brief) | Feasible once the two models share a vocabulary | The result depends on whether a rule is a definition or a duty. Records can merge cleanly while behaviour does not |
 
 | Reader | Start here |
 | --- | --- |
@@ -436,6 +440,7 @@ A stable logical ID survives edits. A revision ID names one immutable version of
 | Decision | The single owner of an output fact: its base rule, exceptions with explicit priority, default, totality, contract |
 | Control | An obligation or procedure kept for tracking: who must do what, by when, with what evidence, and which decision triggers it |
 | Relation | Source and target revisions, kind (`reads`, `writes`, `overrides`, `defeats`, `defines`, `triggers`, `cites`), whether derived or proposed |
+| Alignment | Pairs of facts from two models or from a model and an external standard, each with a relation (same, broader, narrower, converted by a stated function), the reviewer, and the digests of both sides |
 | Interpretation | The alternative readings of a clause, the distinguishing case, the chosen reading, who chose it and why |
 | Finding | Kind, severity, witness, clauses, suggested resolutions, disposition, reviewer |
 | Contract, mapping | As in [section 7](#7-rule-contracts-and-data-mapping) |
@@ -548,6 +553,16 @@ One screen carries the work. The document is on the left, the canvas in the midd
 5. **A status that is not an answer.** `unknown`, `unsupported` and the other statuses each have a plain sentence and a next action: "This loan has no appraised value, and New York loans need one. Add the value or exclude the loan."
 6. **Approval.** The approver gets one page: what the text changed, what the model changed, the region of cases affected, the open questions and who decided each one. It should be readable in five minutes.
 
+### Comparing two models
+
+Compare is a mode of the same workspace, and it takes any two models: two revisions, two branches or two different policies. It has three steps.
+
+1. **Align.** Matched terms are listed with unmatched ones beside them, and a coverage figure says how much of each model the comparison can speak for. Two revisions of one policy align by ID with nothing to review.
+2. **Read the result** under four questions, each a tab: what differs, what both require, what holds if both are in force, and where they cannot both be satisfied. Every row opens a concrete case in the user's units.
+3. **See it on the map.** Each node takes one of five states: only in the first, only in the second, in both and the same, in both and different, in conflict.
+
+A combination can be saved as a new draft and goes through review like any other. It is never an approved model on its own. The operations behind this mode are defined in [section 6](#operations-on-policy-models).
+
 ### Visual language
 
 - **Colour carries meaning and nothing else.** Surfaces are neutral. Green marks an outcome supported by a clause, amber one that exists because a reviewer confirmed it, red a blocking finding, blue a change in this draft, and a grey hatch anything stale and being recomputed. The diagrams in this report already follow the first two.
@@ -597,11 +612,57 @@ Draw the workspace, the finding card and the approval page as a clickable protot
 **Versioning** works at two levels. Every record has revisions, and a policy revision is the set of record revisions it contains. Comparing two policy revisions lists changed records, then changed behaviour.
 
 - **Edits are events.** Each records the actor, time, parent digest, target, old and new value, reason and clauses. A stale parent is rejected. An evidence failure is never cleared by editing a flag.
-- **Forks before merges.** A fork is a new line from a published revision and is cheap. A merge is not: two branches that each add an exception to the same rule merge cleanly as text and conflict in meaning. The first releases offer forks and comparison. Three-way merge by record ID comes later, with every merged target re-verified from scratch.
+- **Forks before merges.** A fork is a new line from a published revision and is cheap. A merge is not: two branches that each add an exception to the same rule merge cleanly as text and conflict in meaning. The first releases offer forks and comparison. Three-way merge by record ID comes later, with every merged target re-verified from scratch and the merge checked by behaviour as described below.
 - **Time and authority are inputs.** Record the validity interval (`valid_from` inclusive, `valid_to` exclusive) and the registry time separately. A request supplies `as_of` and optionally `known_at`. Missing context returns `unknown`, no applicable version returns `out_of_scope`, and unresolved competing versions return `conflict`. The newest file is never chosen by default.
 - **Rollback is an event.** Withdraw the current bundle and activate a previous approved one if its validity still allows it. Past runs are never rewritten. Runs made on the withdrawn bundle are listed for replay.
 
 **Impact analysis** has the three levels shown in the mortgage example: structural reach, the solver-checked region of change, and counts on cases. They must be labelled separately in the interface, because the first over-approximates, the second is exact only for the encoded model, and the third depends entirely on which cases were run.
+
+### Operations on policy models
+
+Four operations take two models and return something a person can review. They apply to two revisions of one policy, two branches, or two different policies such as an investor rule and a lender's overlay.
+
+| Operation | On records | On behaviour | Returns |
+| --- | --- | --- | --- |
+| `difference(A, B)` | Records only in A, only in B, and changed, by logical ID and content digest | The admitted cases the two treat differently, as a formula with a witness, or a statement that none exists | A change set and a region |
+| `intersection(A, B)` | Records in both with the same digest | For decisions, the region where both give the same answer. For duties, the requirement both impose | A common core, read-only |
+| `union(A, B, combining rule)` | Every record of both. The same ID with different content is listed for a choice | A case must satisfy both. Where they collide, the combining rule decides or a contradiction is raised | A draft model and findings |
+| `contradiction(A, B)` | A fact with two definitions. An output with two owners | The cases for which no outcome satisfies both, with a witness | Findings |
+
+Seven rules keep the results meaningful.
+
+1. **Align first.** The operations run over an alignment record that pairs the facts of the two models. A decision that reads an unaligned fact is left out of the behavioural result and listed, and every result states its coverage. In the pilot, two models that both say "LTV" on different value bases decide differently on New York loans and nowhere else. A union by name would have hidden that.
+2. **Two levels, always labelled.** The record level says what was edited. The behaviour level says what it does. Neither replaces the other.
+3. **The kind of statement selects the meaning.** Decision rules and definitions are compared as functions: the same inputs must give the same output. Obligations, prohibitions and permissions are compared as constraints on a case. The pilot shows how much this matters. Read as definitions, revisions A and B contradict each other on every case where they differ. Read as duties, they never do, and B simply demands more.
+4. **Say which way the operation runs.** Putting two sets of rules together narrows the set of cases that comply, and keeping only shared rules widens it. The interface asks the question in words, "what holds if both are in force", and never shows a bare set symbol.
+5. **Combining rules are chosen and recorded.** The default is to stop on a contradiction. The alternatives are that a named authority prevails, that the later effective date prevails, or, for duties with an order between them, that the stricter one prevails. None is inferred. Each choice shows its consequences before it is saved: in the pilot, letting an invented rule prevail over revision B left exactly the behaviour of revision A.
+6. **Results are derived.** Each carries the digests of both inputs and of the alignment, and is stale when any of them changes. A union becomes a draft and goes through review.
+7. **A merge is checked by behaviour.** A three-way merge is a union relative to a common ancestor. After it, the cases the merge changes from the base must be the cases either branch changed. If not, the merge raises a finding with a witness.
+
+**Measured on the pilot.** [`research/mi_pilot/policy_ops.py`](research/mi_pilot/policy_ops.py) holds revisions A and B as seven records each, compiles the insurance decision from the records, and asks the solver 22 questions. All returned the expected answer. Policy C, "no insurance at or below 80", is invented for the test.
+
+| Question | Result |
+| --- | --- |
+| Records changed between A and B | 2 of 7. The other 5 are identical |
+| Cases A and B decide differently | Exactly 78 < LTV ≤ 80 with the other guards true |
+| One answer that satisfies both definitions inside that region | None exists |
+| As duties: a loan that cannot comply with both A and B | None exists. B implies A |
+| As duties: what both require | Equivalent to A |
+| As duties: what B requires beyond A | Exactly that a loan in the region is insured |
+| A loan that cannot comply with both B and C | Found, and only inside the region B added |
+| The same with A in place of B | None exists |
+| Merge of a branch that moves 80 to 78 with a branch that adds "at or below 80, not required" | No record conflict. The merged decision equals the base, so the threshold change is gone |
+
+The merge row is the case for rule 7. The second branch adds a restatement that changes nothing by itself and touches a different record. Merged, it overrides the new threshold on exactly the loans the first branch meant to catch.
+
+The contradiction rows give a cheap routine for rule changes. While each policy constrains one case at a time, and the previous revision had no contradiction with the policies it is combined with, a new revision can only introduce one inside its difference from the previous revision. Only that region needs testing.
+
+**Limits.**
+
+- A behavioural intersection is a region, and a region does not come back as readable rules. The product shows it with cases. Writing it as sentences is rule synthesis, which this plan does not attempt.
+- Equivalence is stated for complete inputs. Two models equal on every complete case can still differ when a fact is missing.
+- On the vocabulary, a term absent from one policy is not denied by it. Differences of vocabulary are reported at the record level only.
+- These operations are established for access-control policies, where Margrave computed the full set of requests on which two versions disagree in 2005 and Cedar's open-source compiler checks equivalence and implication between policy sets. The earlier [feasibility report](reports/policy-to-code-compiler-feasibility.md) found no production precedent for checking a duty against a prohibition with a solver. The pilot's instance is one decision and one invented rule.
 
 ## 7. Rule contracts and data mapping
 
@@ -644,6 +705,8 @@ Every finding has the same anatomy: a kind, a severity, the clauses involved, a 
 | Unreachable or shadowed rule | No admitted case makes the rule win | Solver-checked | Delete, fix the priority, or correct the condition |
 | Redundant rule or condition | Removing it leaves the decision equivalent | Solver-checked | Delete, or keep with a note that the text repeats itself |
 | Conflicting exceptions | Two exceptions to one rule can both apply and no order is stated | Solver-checked, with a witness | State the order with a clause or a justification |
+| Contradiction between policies | Two aligned models in force together leave some case with no outcome that satisfies both | Solver-checked, with a witness, over the aligned facts only | Choose a combining rule, narrow one side's scope, or record that the two never apply together |
+| Merge that loses a change | A merged model changes different cases from the ones its branches changed | Solver-checked, with a witness | Reorder or remove the colliding statement, or accept the result by name |
 | Undefined variable, unresolved dependency | A fact read and never written or supplied. A proposed link with no shared fact | Static check | Bind to an existing fact, add an input, add a definition |
 | Underspecification | A numeric test with no unit, scale or rounding. A total output with no default. A term defined in two places | Static checks on the model and the vocabulary | Bind the definition, confirm the default |
 | Ambiguity | See below | Disagreement with a witness, or a pattern match | Choose a reading, keep both as unresolved, request amended text |
@@ -849,6 +912,7 @@ The API never guesses. Missing context returns `unknown`, and a bundle that fail
 | Canvas | React and TypeScript, React Flow for both canvases, ELK for automatic layout, a grid for decision tables | bpmn.io's DMN editor. Blockly. Cytoscape.js | The DMN editor is mature and would tie the model to DMN and FEEL, which have no base-rule-and-exception form. The existing DMN exports stay as views. Blockly guarantees well-formed input and is not a flowchart. Cytoscape draws large graphs well and edits poorly |
 | Interface components | Accessible unstyled primitives such as Radix UI, styled with Tailwind CSS and one set of design tokens | A full kit such as Material UI or Ant Design | A full kit is faster to start, makes the product look like every other tool built on it, and its styling fights a custom canvas. Primitives give correct keyboard and screen-reader behaviour and leave the look to the tokens |
 | Schemas | JSON Schema for the model, IR and contracts. LinkML for the vocabulary, as today | A custom type system | Already in use here. Contracts must reach API clients as JSON Schema anyway |
+| Vocabulary and ontology | One reviewed vocabulary per domain, authored in LinkML and supplied before extraction. Generate the JSON Schema contracts from it. Export OWL 2 in the EL or RL profile, SHACL and JSON-LD on request. Carry mappings to MISMO and ULDD fields and unit identifiers from QUDT | OWL with rules as the rule language. A triple store as the system of record. Adopting FIBO whole | An ontology is the right tool for terms and the wrong one for case data and decision logic: it assumes a missing value may exist, and rules over an expressive ontology are undecidable in general. LinkML is already here and generates all three formats. The reasoning is in the [product review](reports/policy-workbench-product-review.md#5-the-place-of-ontology-languages) |
 | Solver | Z3 through its Python package | cvc5. The existing bounded enumerator. Catala's solver mode | Z3 answered every pilot query. Keep the enumerator as a cross-check on small domains. Add cvc5 only if a measured disagreement or timeout justifies it |
 | Execution | Catala interpreter for simulation. A compiled Catala backend for the API after a parity gate. The Python reference always | Run the IR only. A DMN engine | Discussed in section 9. DMN engines have no mechanized semantics and self-reported conformance |
 | Case generation | Z3 for witnesses and boundaries. Hypothesis for property-based cases | A custom random generator | Hypothesis shrinks failing cases to small ones, which is what a reviewer needs |
@@ -875,6 +939,8 @@ The API never guesses. Missing context returns `unknown`, and a bundle that fail
 | 12 | Too little of a real policy is computable | 18 of 88 privacy rules compile today | Measure the computable share of the target policy family in the first phase and position the product accordingly. Controls keep value even where decisions do not compile |
 | 13 | One maintainer cannot keep three implementations of the semantics aligned | Reference, emitter and solver adapter must stay independent | Keep the first language small. Generate conformance cases from one specification. Add constructs one at a time |
 | 14 | The interface looks finished and is slow to work in | Polish is easier to judge than review speed | A tested prototype before the build. Keyboard-first review. Time per clause measured in every session |
+| 15 | Two policies are combined on terms that only look the same | Shared words with different definitions are common, and a union by name raises no error | Operations run only over a reviewed alignment. Results state coverage. Definition conflicts are findings |
+| 16 | A merge passes because no record conflicts | Changes to different records can cancel each other. The pilot's merge did | Check every merge by behaviour against both branches |
 
 ## 15. Roadmap from MVP to production
 
@@ -884,11 +950,11 @@ Each phase ends in something usable and a test that can fail. The effort column 
 | --- | --- | --- | --- |
 | 0 · Make the base safe | Turn the five defects in section 2 into regression tests and fix them. Add a strict admission function outside the legacy exporter | All five caught. A changed exception invalidates old evidence. The existing fixture expectations still pass | 1 to 2 weeks |
 | 1 · Pilot without a UI | Model schema with clauses, facts, statements, decisions, findings. IR v2 with decisions, priority and the ratio and rounding constructs. Reference evaluator, Z3 adapter, Catala emitter and runner, parity harness | The mortgage pilot is regenerated from a model file: the emitted Catala replaces the hand-written one and still agrees on all 6,020 runs. The same 14 solver results come from the adapter, not from a script. All four seeded defects are caught | 4 to 6 weeks |
-| 2 · MVP workbench, one user, local | A clickable prototype tested with five reviewers, then design tokens and components. Upload, clause inventory, extraction as proposals. Source, map and decision views. Structured flowchart and table editing. Findings with witnesses and dispositions. Contracts. Manual and generated cases. Version comparison. An evidence report | A reviewer who has not seen the pilot takes the two guide topics from upload to an approved candidate, and resolves the eight findings of section 1 in the interface. Deleting all layout state loses nothing. The quality bar in section 5 is met and time per clause is recorded | 10 to 14 weeks |
+| 2 · MVP workbench, one user, local | A clickable prototype tested with five reviewers, then design tokens and components. Upload, clause inventory, extraction as proposals. Source, map and decision views. Structured flowchart and table editing. Findings with witnesses and dispositions. Contracts. Manual and generated cases. Comparison of two revisions on records and on behaviour. An evidence report | A reviewer who has not seen the pilot takes the two guide topics from upload to an approved candidate, and resolves the eight findings of section 1 in the interface. Deleting all layout state loses nothing. The quality bar in section 5 is met and time per clause is recorded | 10 to 14 weeks |
 | 3 · Real data | Dataset profiling, mapping with checks and sign-off, recorded-decision replay, cohorts, property tests, regression packs | A mapped file runs end to end with rejects explained. A deliberately mis-scaled column is caught before any result is shown | 4 to 6 weeks |
 | 4 · Governance | Several users, roles, approvals bound to digests, publication registry, audit log, PostgreSQL write path, forks | An author cannot approve their own change. A stale edit is rejected. A published bundle can be withdrawn and a past run replayed | 6 to 8 weeks |
 | 5 · Execution API | Compiled backend with a parity gate, versioned endpoints, shadow mode, monitoring | Shadow and active versions run side by side on recorded requests with every difference explained. A tampered bundle is refused | 4 to 6 weeks |
-| 6 · Widen | Dates, lookup tables, optional facts, aggregation. Cross-policy imports. Three-way merge. Translation validation. A second domain | Each construct ships with conformance cases in all three implementations. Each new domain has a closed dependency graph and an independent case suite | Open-ended |
+| 6 · Widen | Dates, lookup tables, optional facts, aggregation. Cross-policy imports. Alignment records and the four set operations across policies. Three-way merge checked by behaviour. Translation validation. A second domain | Each construct ships with conformance cases in all three implementations. Each new domain has a closed dependency graph and an independent case suite | Open-ended |
 
 Phases 0 to 2 are the MVP. Phases 3 to 5 make it a product a second organization could use.
 
@@ -935,6 +1001,7 @@ The mortgage pilot is described in [`research/mi_pilot/README.md`](research/mi_p
 ```sh
 pip install z3-solver
 python research/mi_pilot/mi_pilot.py checks
+python research/mi_pilot/policy_ops.py
 
 docker build -t catala-pilot:1.3.2 research/mi_pilot
 python research/mi_pilot/mi_pilot.py emit /tmp/mi_pilot

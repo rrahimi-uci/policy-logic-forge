@@ -10,6 +10,7 @@ The reading comes from two Selling Guide topics, B7-1-01 and B2-1.2-01, in the e
 | --- | --- |
 | [`mortgage_insurance.catala_en`](mortgage_insurance.catala_en) | Version A as a Catala program, written by hand |
 | [`mi_pilot.py`](mi_pilot.py) | Python reference, Z3 queries, case generator and comparison |
+| [`policy_ops.py`](policy_ops.py) | Difference, intersection, union, contradiction and a three-way merge of two models, on records and on behaviour |
 | [`run_catala.sh`](run_catala.sh), [`Dockerfile`](Dockerfile) | Run the programs in a container holding Catala 1.3.2 |
 | [`results/`](results) | Output of the two commands that write results |
 
@@ -20,6 +21,7 @@ The solver step needs `z3-solver`, which is not in this repository's requirement
 ```bash
 pip install z3-solver
 python research/mi_pilot/mi_pilot.py checks
+python research/mi_pilot/policy_ops.py
 
 docker build -t catala-pilot:1.3.2 research/mi_pilot
 python research/mi_pilot/mi_pilot.py emit /tmp/mi_pilot
@@ -35,6 +37,12 @@ Z3 5.5.0, Python 3.14.4, Catala 1.3.2 built on `ocaml/opam:debian-12-ocaml-4.14`
 | --- | --- |
 | Solver queries | 14 of 14 returned the expected answer ([`results/solver.json`](results/solver.json)) |
 | Linear form of the LTV test against the integer-division form | Equal on 200,000 random comparisons |
+| Set-operation queries | 22 of 22 returned the expected answer ([`results/policy_ops.json`](results/policy_ops.json)) |
+| Records changed between versions A and B | 2 of 7 |
+| A and B read as definitions | They contradict on exactly the cases where they differ: 78 < LTV ≤ 80 with the other guards true |
+| A and B read as duties | No loan is unable to comply with both. B implies A |
+| B with the invented policy C, "no insurance at or below 80" | A contradiction, located exactly in what B added over A. A with C has none |
+| Three-way merge: one branch moves 80 to 78, the other adds "at or below 80, not required" | No record conflict. The merged decision equals the base |
 | Catala against the Python reference, version A | 3,010 of 3,010 cases agree on all four outputs |
 | Catala against the Python reference, version B | 3,010 of 3,010 |
 | Seeded defect: `>` changed to `>=` | Exposed by 509 cases, including named cases MI-03 and MI-04 |
@@ -49,5 +57,6 @@ The 3,010 cases are the ten named cases the model admits and 3,000 generated one
 ## Limits
 
 - The reference, the solver encoding and the Catala program were all written by one author from one reading. Their agreement shows the three are consistent with each other. It does not show the reading is right.
+- Policy C and the second merge branch in `policy_ops.py` are invented for the test. The records there are compiled by a few lines written for this one decision, not by a compiler.
 - No emitter exists. The Catala program was written by hand, so nothing here tests a generator.
 - The first run in a clean container failed every case because `catala interpret` needs `clerk start` to set up the standard library. The comparison reported 0 of 3,010 in agreement, which is the behaviour the report asks for when a tool is missing.
