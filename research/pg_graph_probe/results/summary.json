@@ -1,0 +1,138 @@
+{
+ "postgres": "19.0 (Debian 19.0-2.pgdg13+1)",
+ "fixtures": {
+  "mortgage_tier1": {
+   "rules": 65,
+   "facts": 296,
+   "reads": 158,
+   "writes": 151,
+   "competing_writers": 1,
+   "facts_read_never_written": 146,
+   "dataflow_dependencies": 0,
+   "closure_pairs": 840,
+   "difference": "B32-A2-2-06-001,R-120-004,batch5_mortgage_pool_fixed_rate_submission_minimum",
+   "intersection": 62,
+   "union": 68,
+   "union_needing_a_choice": 3,
+   "difference_equals_edit_manifest": true
+  },
+  "mobile_tier1": {
+   "rules": 88,
+   "facts": 325,
+   "reads": 151,
+   "writes": 253,
+   "competing_writers": 17,
+   "facts_read_never_written": 134,
+   "dataflow_dependencies": 17,
+   "closure_pairs": 1109,
+   "difference": "batch115-uds-minors-marketing-exclusion,batch252_children_under_13_parental_consent",
+   "intersection": 86,
+   "union": 90,
+   "union_needing_a_choice": 2,
+   "difference_equals_edit_manifest": true
+  }
+ },
+ "cycle_found_and_query_ended": true,
+ "overlapping_publication": "conflicting key value violates exclusion constraint \"publication_pkey\"",
+ "event_log": {
+  "update_refused": "the event log is append-only",
+  "breaks_before_tampering": 0,
+  "breaks_after_tampering": 1
+ },
+ "sql_property_graph_syntax": "syntax error at or near \"PROPERTY\"",
+ "scale": {
+  "nodes": 200000,
+  "edges": 597000,
+  "downstream_of_one_node": {
+   "value": 182137,
+   "ms": 186.694
+  },
+  "upstream_of_one_node": {
+   "value": 194199,
+   "ms": 195.155
+  },
+  "within_three_steps": {
+   "value": 39,
+   "ms": 0.34
+  }
+ },
+ "age": {
+  "postgres": "18.6 (Debian 18.6-1.pgdg13+2)",
+  "age": "1.8.0",
+  "errors": [],
+  "ladders": {
+   "ladder12": {
+    "nodes": 24,
+    "edges": 44,
+    "paths_expected": 4094,
+    "tables_in_its_own_schema": 4,
+    "sql_reachable": {
+     "value": 22,
+     "ms": 0.167
+    },
+    "cypher_reachable": {
+     "value": 22,
+     "ms": 4.766
+    },
+    "cypher_paths": {
+     "value": 4094,
+     "ms": 2.434
+    }
+   },
+   "ladder16": {
+    "nodes": 32,
+    "edges": 60,
+    "paths_expected": 65534,
+    "tables_in_its_own_schema": 4,
+    "sql_reachable": {
+     "value": 30,
+     "ms": 0.186
+    },
+    "cypher_reachable": {
+     "value": 30,
+     "ms": 74.716
+    },
+    "cypher_paths": {
+     "value": 65534,
+     "ms": 42.941
+    }
+   },
+   "ladder20": {
+    "nodes": 40,
+    "edges": 76,
+    "paths_expected": 1048574,
+    "tables_in_its_own_schema": 4,
+    "sql_reachable": {
+     "value": 38,
+     "ms": 0.233
+    },
+    "cypher_reachable": {
+     "value": 38,
+     "ms": 1235.321
+    },
+    "cypher_paths": {
+     "value": 1048574,
+     "ms": 714.315
+    }
+   },
+   "ladder24": {
+    "nodes": 48,
+    "edges": 92,
+    "paths_expected": 16777214,
+    "tables_in_its_own_schema": 4,
+    "sql_reachable": {
+     "value": 46,
+     "ms": 0.257
+    },
+    "cypher_reachable": {
+     "value": 46,
+     "ms": 21981.831
+    },
+    "cypher_paths": {
+     "value": 16777214,
+     "ms": 14054.285
+    }
+   }
+  }
+ }
+}

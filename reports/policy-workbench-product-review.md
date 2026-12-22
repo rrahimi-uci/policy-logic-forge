@@ -1,6 +1,6 @@
 # Policy workbench: product review
 
-**Product review · 22 December 2026 · reviews the product specified in [the workbench blueprint](../pilicy-formal-development-simulation.md)**
+**Product review · 22 December 2026 · reviews the product specified in [the workbench specification](policy-workbench-specification.md)**
 
 This review asks four questions about the product as specified: what problem it solves, what it is like to use, how it compares with products that already exist, and where ontology languages belong in it. It also covers a requirement added during the review: difference, intersection, union and contradiction as operations on policy models.
 
@@ -42,7 +42,7 @@ Three things it does not solve should be said to a buyer early. It does not auto
 
 **Why mortgage is a reasonable first market.** The Selling Guide is revised several times a year, lenders layer their own overlays on investor rules, and a wrong reading has a direct cost when a loan is returned. There is also a regulatory push toward explainable automation: Fannie Mae's Lender Letter LL-2026-04 set a governance framework for sellers and servicers that use AI or machine learning, effective 6 August 2026, including disclosure on request of what is used and with what safeguards. Search results indicate it has since been superseded by a supplement published on 21 October 2026, and neither text was read in full for this review ([Cooley summary](https://finsights.cooley.com/fannie-mae-issues-ai-ml-governance-framework-for-sellers-and-servicers/)). A product whose run-time decisions are deterministic and traced, with language models used only to draft, is easier to describe under such a framework than one where a model decides.
 
-**What the repository shows about readiness.** On the committed fixtures 47 of 65 mortgage rules compile and the compiled tables decide none of the first scenario's outputs. The pilot proves the chain can be made consistent on one decision written by hand. The distance from here to a product is the whole of phases 0 to 2 of the blueprint.
+**What the repository shows about readiness.** On the committed fixtures 47 of 65 mortgage rules compile and the compiled tables decide none of the first scenario's outputs. The pilot proves the chain can be made consistent on one decision written by hand. The distance from here to a product is the whole of phases 0 to 2 of the [execution plan](../pilicy-formal-development-simulation.md).
 
 ## 2. The user experience
 
@@ -125,7 +125,7 @@ Sources for each row are listed at [the end](#sources).
 
 ## 4. Operations on policy models
 
-The requirement: treat difference, intersection, union and contradiction as operations on the knowledge graph. The blueprint already had one of the four for one case, the difference between two revisions. The general form is specified in [section 6 of the blueprint](../pilicy-formal-development-simulation.md#operations-on-policy-models). This section gives the product view.
+The requirement: treat difference, intersection, union and contradiction as operations on the knowledge graph. The blueprint already had one of the four for one case, the difference between two revisions. The general form is specified in [section 6 of the specification](policy-workbench-specification.md#operations-on-policy-models). This section gives the product view.
 
 ### What each operation is for
 

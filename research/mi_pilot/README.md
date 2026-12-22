@@ -1,6 +1,6 @@
 # Mortgage-insurance pilot
 
-A small experiment run on 2026-12-22 for [the policy workbench report](../../pilicy-formal-development-simulation.md). It takes one decision, whether primary mortgage insurance is required, through a hand-written model, solver checks, a Catala program and a comparison of the two. It is evidence for the report and is not part of the product.
+A small experiment run on 2026-12-22 for [the policy workbench specification](../../reports/policy-workbench-specification.md). It takes one decision, whether primary mortgage insurance is required, through a hand-written model, solver checks, a Catala program and a comparison of the two. It is evidence for the report and is not part of the product.
 
 The reading comes from two Selling Guide topics, B7-1-01 and B2-1.2-01, in the edition published on 2 September 2026. It was written for this experiment and no mortgage specialist has reviewed it. The 78% threshold in version B is the hypothetical edit already used by [the mortgage fixture](../../fixtures/regdelta/mortgage_tier1/edit_manifest.json), not a real announcement.
 
