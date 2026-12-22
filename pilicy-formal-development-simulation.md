@@ -2,7 +2,7 @@
 
 **Execution plan · 22 December 2026 · code reviewed at [`aad5ae7`](https://github.com/rrahimi-uci/policy-logic-forge/tree/aad5ae7406907a0ed1583c93e77945b4e24d8586)**
 
-What the workbench is, and how its parts fit, is in the [specification](reports/policy-workbench-specification.md). How it compares with existing products is in the [product review](reports/policy-workbench-product-review.md). This document says in what order it is built, from which existing code, on what storage, as what kind of open-source project, and what proves each step is done.
+What the workbench is, and how its parts fit, is in the [specification](reports/policy-workbench-specification.md). How it compares with existing products is in the [product review](reports/policy-workbench-product-review.md). What the MVP contains, and its work packages broken into tasks and days, is in the [MVP plan](reports/policy-workbench-mvp-plan.md). This document says in what order it is built, from which existing code, on what storage, as what kind of open-source project, and what proves each step is done.
 
 ## Summary
 
@@ -185,7 +185,7 @@ Phase 1 also takes one second decision from the demonstration text through the s
 | P2.7 | Structured editing in the table and sentence views first, then the chart | Every gesture in [the specification](reports/policy-workbench-specification.md#a-flowchart-with-defined-meaning) produces exactly one command. Deleting all layout state loses nothing |
 | P2.8 | Background jobs bound to digests. Findings with witnesses and dispositions. The review queue | An edit shows changed cases from the reference evaluator within about two seconds. A result for an older digest is never shown |
 | P2.9 | Glossary workspace and name binding | Two names bound to one fact reconnect the rules that use them, and shared-fact coverage rises |
-| P2.10 | Contracts, manual and generated cases, traces on the chart | A generated boundary case exposes the seeded rounding defect in the interface |
+| P2.10 | Contracts, manual and generated cases, loading a case file in the contract's shape, traces on the chart | A generated boundary case exposes the seeded rounding defect in the interface |
 
 **Phase 2c · Compare and approve · 2 to 3 weeks · release 0.4, the MVP**
 
@@ -221,7 +221,7 @@ flowchart LR
     P5 --> P6["6 · Widen"]
 ```
 
-The MVP is 16 to 23 weeks of one engineer. Release 1.0 is 30 to 43 weeks. Phases 3 and 4 do not depend on each other and can be taken in either order, or together once there is a second contributor.
+The MVP is 16 to 23 weeks of one engineer, planned at 22 in the [MVP plan](reports/policy-workbench-mvp-plan.md). Release 1.0 is 30 to 43 weeks. Phases 3 and 4 do not depend on each other and can be taken in either order, or together once there is a second contributor.
 
 ## 6. The first four weeks
 
