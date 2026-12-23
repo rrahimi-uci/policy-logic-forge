@@ -1,6 +1,6 @@
 # PostgreSQL graph probe
 
-A small experiment run on 2026-12-22 for [the execution plan](../../pilicy-formal-development-simulation.md#2-storage-postgresql-as-the-system-of-record). It asks whether PostgreSQL can hold the policy model and answer its graph questions without a graph database, and how Apache AGE compares on one of them. It is evidence for the plan and is not part of the product.
+A small experiment run on 2026-12-22 for [the storage design](../../reports/policy-workbench-specification.md#storage). It asks whether PostgreSQL can hold the policy model and answer its graph questions without a graph database, and how Apache AGE compares on one of them. It is evidence for the plan and is not part of the product.
 
 ## Files
 

@@ -42,7 +42,7 @@ Three things it does not solve should be said to a buyer early. It does not auto
 
 **Why mortgage is a reasonable first market.** The Selling Guide is revised several times a year, lenders layer their own overlays on investor rules, and a wrong reading has a direct cost when a loan is returned. There is also a regulatory push toward explainable automation: Fannie Mae's Lender Letter LL-2026-04 set a governance framework for sellers and servicers that use AI or machine learning, effective 6 August 2026, including disclosure on request of what is used and with what safeguards. Search results indicate it has since been superseded by a supplement published on 21 October 2026, and neither text was read in full for this review ([Cooley summary](https://finsights.cooley.com/fannie-mae-issues-ai-ml-governance-framework-for-sellers-and-servicers/)). A product whose run-time decisions are deterministic and traced, with language models used only to draft, is easier to describe under such a framework than one where a model decides.
 
-**What the repository shows about readiness.** On the committed fixtures 47 of 65 mortgage rules compile and the compiled tables decide none of the first scenario's outputs. The pilot proves the chain can be made consistent on one decision written by hand. The distance from here to a product is the whole of phases 0 to 2 of the [execution plan](../pilicy-formal-development-simulation.md).
+**What the repository shows about readiness.** On the committed fixtures 47 of 65 mortgage rules compile and the compiled tables decide none of the first scenario's outputs. The pilot proves the chain can be made consistent on one decision written by hand. The distance from here to a product is the whole of phases 0 to 2 of the [plan](../pilicy-formal-development-simulation.md).
 
 ## 2. The user experience
 
@@ -63,7 +63,7 @@ Three things it does not solve should be said to a buyer early. It does not auto
 | 4 | **Comparison stops at two revisions** | A lender's real question spans documents: investor rule against overlay, one investor against another, this edition's text against the last | Make Compare a mode that takes any two models. See [section 4](#4-operations-on-policy-models) |
 | 5 | **No assistant** | IBM, Sapiens and Oracle all ship a conversational assistant for authoring. Buyers will ask | Add one that can only propose typed commands, shown with their consequences like any other edit. This keeps parity without giving a model write access |
 | 6 | **Scale of a real document is not designed for** | The pilot has 7 clauses. A full seller guide is a very long document | Work in topic-sized projects. Import by section. Show clause accounting as the progress measure |
-| 7 | **The pair has one seat** | The blueprint expects an SME and a policy engineer to work together, and gives them one user until phase 4 | Add comments, assignment and a link to any finding in the MVP. Real-time co-editing can still wait |
+| 7 | **The pair has one seat** | The blueprint expects an SME and a policy engineer to work together, and gives them one user until release 0.6 | Add comments, assignment and a link to any finding in the MVP. Real-time co-editing can still wait |
 | 8 | **Refusals have no experience** | 18 of 65 mortgage rules and 70 of 88 privacy rules are refused by today's compiler | Each refusal needs a sentence and a next step, the same as the `unknown` status has |
 | 9 | **Nothing for the reader who is not an author** | Auditors and operations staff need one decision explained, not a workbench | A shareable explanation page per decision run: the answer, the path, the clauses, the bundle |
 | 10 | **Over-trust** | A green mark is read as "correct" | The approval page should carry a fixed section titled "What this does not cover", filled from the evidence records |
@@ -221,7 +221,7 @@ flowchart LR
 - **The vocabulary becomes an input.** Today the LinkML model is generated after compilation, so it describes whatever extraction produced. It should be supplied and reviewed first, and extraction should bind to it. The blueprint already makes this the first review step. The feasibility report cites the measured effect of supplying an interface to a model: 0.60 to 1.00 accuracy on one insurance policy.
 - **Keep the upper layer small and fixed.** The record types of the model, clause, fact, statement, decision, control, relation, finding, are the schema of the knowledge graph. Users edit terms, never the schema.
 - **Let the privacy fixture choose its own vocabulary.** 49 of its 70 refusals are scope the compiler cannot represent, and privacy policy is largely about what may and must be done with data. A deontic vocabulary such as ODRL with the Data Privacy Vocabulary may serve that domain's controls better than more Catala would. This is a hypothesis to test, not a finding.
-- **Sequence it.** Terms with IDs, units and enumerations in the MVP. Mappings to delivery standards with real data in phase 3. OWL export, a reasoner at authoring time and alignment to FIBO only when cross-policy operations ship.
+- **Sequence it.** Terms with IDs, units and enumerations in the MVP. Mappings to delivery standards with real data in release 0.5. OWL export, a reasoner at authoring time and alignment to FIBO only when cross-policy operations ship.
 
 ### What to avoid
 

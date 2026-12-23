@@ -2,7 +2,7 @@
 
 **Product specification and engineering blueprint · 22 December 2026 · code reviewed at [`aad5ae7`](https://github.com/rrahimi-uci/policy-logic-forge/tree/aad5ae7406907a0ed1583c93e77945b4e24d8586)**
 
-This document says what the workbench is and how its parts fit. The order of work, the storage design and the open-source plan are in the [execution plan](../pilicy-formal-development-simulation.md). A comparison with existing products is in the [product review](policy-workbench-product-review.md).
+This document says what the workbench is and how its parts fit. The MVP, the experience commitments, the order of work and the open-source plan are in the [plan](../pilicy-formal-development-simulation.md). A comparison with existing products is in the [product review](policy-workbench-product-review.md).
 
 ## Verdict
 
@@ -49,9 +49,9 @@ The model, the reference and the Catala program were written by hand by one auth
 | Policy owner or SME | [Mortgage example](#1-one-mortgage-decision-through-the-whole-lifecycle) · [Visual authoring](#5-visual-authoring-and-sme-workflows) · [Interface and experience](#the-experience-the-interface-has-to-deliver) · [Findings](#8-policy-quality-findings) · [Simulation](#11-test-generation-and-simulation) |
 | Engineer | [Gap analysis](#2-gap-analysis-of-the-repository) · [Architecture](#3-architecture) · [Policy model and IR](#4-the-policy-model-and-the-intermediate-representation) · [Catala](#9-compile-to-catala-and-execute) · [Technology](#13-technology-choices-and-trade-offs) |
 | Verifier or release reviewer | [Verification](#10-verification-strategy-and-its-limits) · [Governance](#12-governance-and-the-execution-api) · [Failure modes](#14-failure-modes-and-what-to-do-about-them) |
-| Planner, contributor or adopter | The [execution plan](../pilicy-formal-development-simulation.md) |
+| Planner, contributor or adopter | The [plan](../pilicy-formal-development-simulation.md) |
 
-**Evidence words used throughout.** *Proved* means a machine-checked proof in a proof assistant. Nothing in this plan is proved before its last phase. *Solver-checked* means the answer to a satisfiability query over an encoding of the model, which holds for that encoding and its stated input domain. *Tested* means agreement on a stated set of cases. *Reviewed* means a named person accepted it.
+**Evidence words used throughout.** *Proved* means a machine-checked proof in a proof assistant. Nothing in this plan is proved, and a proof is considered only after release 1.0. *Solver-checked* means the answer to a satisfiability query over an encoding of the model, which holds for that encoding and its stated input domain. *Tested* means agreement on a stated set of cases. *Reviewed* means a named person accepted it.
 
 ## 1. One mortgage decision through the whole lifecycle
 
@@ -408,7 +408,68 @@ Structural feedback (redrawn views, stale markers) is synchronous. Solver, Catal
 
 ### Storage
 
-The model lives in PostgreSQL, with the graph held in ordinary tables: immutable record versions addressed by digest, revisions as sets of them, a typed relation table, an event log and a temporal key on publications. A revision or a bundle also exports as canonical JSON, one record per file. The design, the measurements behind it and the comparison with graph extensions are in the [execution plan](../pilicy-formal-development-simulation.md#2-storage-postgresql-as-the-system-of-record).
+An open-source platform is deployed by other people and used by more than one of them from its first service release, so it needs transactions, a stale-parent check, an audit log and a job queue from the start. One database gives all four, and one `docker compose up` starts it.
+
+The knowledge graph is stored as ordinary tables. This is the important design choice, and it follows from the first rule of the architecture: the model has one home.
+
+| Table | Holds | Why this shape |
+| --- | --- | --- |
+| `record` | One immutable version of one record, keyed by content digest, with its kind, logical ID and a `jsonb` body | Identical content is stored once. A record never changes, so a digest is a permanent address |
+| `membership` | Which record versions make up a revision: revision, logical ID, digest | A revision is a set. Difference, intersection and union of two revisions are the SQL operators `EXCEPT`, `INTERSECT` and `UNION` |
+| `relation` | Typed edges of one revision: kind, source, target | The graph. Derived from typed reads and writes, never drawn by hand |
+| `event` | Every command, decision, approval and publication, in order, each carrying the hash of the one before | The audit trail in [section 12](#12-governance-and-the-execution-api) |
+| `publication` | Which bundle is in force for a policy over which interval | The key `(policy, valid WITHOUT OVERLAPS)` makes two bundles in force at once impossible |
+| `evidence`, `job`, `case_run` | Check results bound to a semantic digest, background work, simulation runs | Results for a superseded digest are never joined to a newer draft |
+
+**What was measured.** [`research/pg_graph_probe`](../research/pg_graph_probe/README.md) loads the two committed fixtures into this schema on PostgreSQL 19.0 and compares each SQL answer with one computed in plain Python.
+
+| Question | Result |
+| --- | --- |
+| Rules, facts, read and write edges, facts with two writers, facts read and never written, rule-to-rule dataflow dependencies, size of the transitive closure | Equal to the Python figures on both fixtures, 16 of 16 |
+| Difference, intersection and union of the old and new revisions | Equal on both fixtures, 8 of 8. The difference names exactly the rules in each edit manifest: 3 for mortgage, 2 for mobile privacy |
+| A cycle | Found by the `CYCLE` clause, and the query ended |
+| A publication that overlaps one already in force | Refused by the key |
+| An update to the event log | Refused. With the trigger switched off and one entry altered, the chain check reported the break |
+| Everything downstream of one node, in a graph of 200,000 nodes and 597,000 edges | 182,137 nodes in 187 ms |
+| Everything upstream of one node in the same graph | 194,199 nodes in 195 ms |
+| Everything within three steps | Under 1 ms |
+
+These are single runs in a container on a laptop. They show the order of magnitude and nothing finer. The fixtures hold 65 and 88 rules, so the product's own graphs are three orders of magnitude below the size tested.
+
+One detail from the probe belongs in the design. The first comparison of the difference failed because PostgreSQL sorted rule IDs by its locale and Python sorted them by byte. Any ordering that feeds a digest or a published list must use `COLLATE "C"`.
+
+**Where graph capability comes from.** Four options were compared.
+
+| Option | Verdict | Evidence |
+| --- | --- | --- |
+| Recursive SQL over the `relation` table | **Use it.** It is the system of record's own query language and needs no extension | Every answer above. It runs on any PostgreSQL, including managed services |
+| Apache AGE (openCypher in PostgreSQL) | **Optional, read-only.** Offer it as a projection rebuilt from the tables, for people who want to explore in Cypher. Never write to it from the product | AGE 1.8.0 on PostgreSQL 18.6 answered the reachability question correctly. It created four tables of its own for each graph, which is a second copy to keep in step. Its variable-length match walks every path: 46 reachable nodes took 5 ms at 12 layers, 75 ms at 16, 1.2 s at 20 and 22 s at 24, where the graph has 16.8 million paths. The recursive query stayed under 1 ms. Rule graphs are full of such diamonds, since many rules read the same facts. Release 1.8.0 supports PostgreSQL 18 only, so adopting it ties database upgrades to its schedule, and not every managed service offers it |
+| SQL property graphs (SQL/PGQ, part of the SQL standard) | **Adopt when it ships.** It defines a graph as a view over existing tables, which is exactly this schema, so nothing migrates | It was in the PostgreSQL 19 beta and was removed before the release of 19 November 2026. On PostgreSQL 19.0 `CREATE PROPERTY GRAPH` is a syntax error. Secondary sources expect it no earlier than version 20 |
+| A dedicated graph database | **No** | A second place for the truth to live, a second service to run, and nothing measured that needs it |
+
+The cost of Cypher's path walking is how the language defines a variable-length match, and engines differ in whether they prune when only distinct end points are asked for. AGE 1.8.0 did not on this query. It is a reason to keep impact queries in SQL, and no reason to avoid AGE for browsing.
+
+**What else PostgreSQL covers,** so that the first deployments run one service:
+
+- **Concurrency.** A command names its parent digest. The service applies it in one transaction and rejects it if the head has moved.
+- **Time.** `valid` is the interval a bundle is in force and `recorded` is when the registry learned of it. A request's `as_of` and `known_at` become two range tests.
+- **Jobs.** A table claimed with `FOR UPDATE SKIP LOCKED`, and `LISTEN` and `NOTIFY` to wake workers and to push results to the browser.
+- **Search.** Full-text search over clauses from the built-in text search. `pgvector` is an optional extension for suggesting which terms of two policies may be the same. It suggests, and a reviewer decides.
+- **Isolation.** Row-level security per workspace when several organizations share one deployment, from release 0.6.
+- **Version.** PostgreSQL 18 is the minimum, because the temporal key arrived there. Test on 18 and 19.
+
+**Files still matter.** A revision or a bundle exports as canonical JSON, one record per file, and imports from the same form. The export is what goes into Git for review, what an evidence bundle contains, and what release 0.1 works on before any database exists. A build with equal inputs must reproduce the same bytes.
+
+```text
+<bundle-digest>/
+  manifest.json                      parents, file hashes, semantics and tool versions
+  records/                           clauses, facts, statements, decisions, controls, relations
+  decision.json                      typed IR, contracts, dependency order
+  policy.catala_en                   generated program
+  source-map.json                    clause ↔ fact ↔ rule ↔ IR node ↔ program location
+  checks/                            queries, domains, results, witnesses, replays
+  cases/                             approved regression cases and expected answers
+```
 
 Compute a **semantic digest** over the normalized decisions, context, domains, dependencies, defaults, exception order and the semantics version. Bind every check to it. Compute the **bundle digest** over a manifest of content hashes that includes the evidence and the toolchain identity, and store approvals separately against that digest so the hash is not circular. Hashes detect drift. Only an authenticated approval record authorizes a release.
 
@@ -497,6 +558,20 @@ The parts above say what can be edited. This part says what the product should b
 | The user's language | "$160,002" and "Section B7-1-01", never cents or internal IDs. Explanations are sentences built from the trace |
 | Calm by default | Catala, the IR and solver queries sit in a drawer for those who want them. The default screen shows the policy and nothing else |
 
+### Five screens
+
+The interface is kept small on purpose. Every screen a reviewer has to learn is a cost, so a feature gets a panel or a drawer in an existing screen before it gets a screen of its own.
+
+| Screen | Holds |
+| --- | --- |
+| Home | Projects, the demonstration project, and the live view of an extraction run |
+| Workspace | Source, map, chart and table, the inspector and the cases. The glossary is a panel of the map. History, Catala, the IR and solver queries are drawers |
+| Review | One queue for proposals and findings |
+| Compare | Two models in the workspace's own panes |
+| Approve | The evidence on one page and the approval |
+
+The look and feel is stated as commitments with a check for each in [the plan](../pilicy-formal-development-simulation.md#2-the-experience): one design system built before any screen, both themes, designed loading, empty, error and locked states, and a gate every screen passes before it ships.
+
 ### The workspace
 
 One screen carries the work. The document is on the left, the canvas in the middle, the selected item on the right, and cases along the bottom. The sketch below uses the pilot's content. The marks ●, ◆ and ▲ stand for reviewed, solver-checked and tested.
@@ -528,23 +603,25 @@ One screen carries the work. The document is on the left, the canvas in the midd
 - **The top bar always answers three questions:** which policy and revision, which mode, and what still blocks submission.
 - **Selection is shared.** Choosing a clause, a shape, a finding or a case highlights the related items in every pane.
 - **The path lights up.** Clicking a case draws its route through the chart, with the value at each test. In a comparison the two versions' routes are drawn in two colours, so the reviewer sees where they part.
+- **A citation can be checked in one click.** It opens the source at the cited span, highlighted. If the stored excerpt no longer matches the text, the interface says so instead of scrolling to the nearest guess.
+- **The map keeps its reader oriented.** Selecting a node fades everything outside its neighbourhood, labels appear by zoom level, and a minimap shows where the view sits.
 - **The canvas lays itself out.** Users never drag wires. The map reads left to right and a decision top to bottom. When the model changes, shapes move with a short animation so the reader keeps their place. Zooming out collapses detail to decision names.
 
 ### Six moments that decide how it feels
 
-1. **First upload.** The document appears split into clauses within seconds, and proposals stream in section by section. The screen is never empty and never shows a spinner alone.
+1. **First upload.** The document appears split into clauses within seconds, and proposals stream in section by section. The run shows its steps with timers, cost and a filterable log, and a reload re-attaches to it. The screen is never empty and never shows a spinner alone.
 2. **The review queue.** Proposals arrive ordered by how much depends on them. Each card shows the clause, the proposed rule in a sentence, and its evidence marks. Accepting several at once is offered only where independent formalizations agree and no numeric boundary is involved, and each acceptance is still recorded by name.
 3. **An edit.** Typing 78 over 80 changes the shape at once and marks it as changed. The reference evaluator gives a first list of changed cases within about two seconds. The solver's exact region and the Catala confirmation follow in the background and replace the provisional marks when they arrive.
 4. **A finding.** The card shows the two readings side by side, one concrete case on which they differ with the differing outcome highlighted, and buttons for the resolutions that apply. Choosing one asks for a reason in a sentence and closes the card.
 5. **A status that is not an answer.** `unknown`, `unsupported` and the other statuses each have a plain sentence and a next action: "This loan has no appraised value, and New York loans need one. Add the value or exclude the loan."
-6. **Approval.** The approver gets one page: what the text changed, what the model changed, the region of cases affected, the open questions and who decided each one. It should be readable in five minutes.
+6. **Approval.** The approver gets one page: what the text changed, what the model changed, the region of cases affected, the open questions and who decided each one. It should be readable in five minutes. Approving locks the revision: editing controls disappear, and older revisions open read-only.
 
 ### Comparing two models
 
-Compare is a mode of the same workspace, and it takes any two models: two revisions, two branches or two different policies. It has three steps.
+Compare uses the workspace's own panes, and it takes any two models: two revisions, two branches or two different policies. It has three steps.
 
 1. **Align.** Matched terms are listed with unmatched ones beside them, and a coverage figure says how much of each model the comparison can speak for. Two revisions of one policy align by ID with nothing to review.
-2. **Read the result** under four questions, each a tab: what differs, what both require, what holds if both are in force, and where they cannot both be satisfied. Every row opens a concrete case in the user's units.
+2. **Read the result.** It opens with one proportional bar: only in the first, common, only in the second. Below it are four questions, each a tab: what differs, what both require, what holds if both are in force, and where they cannot both be satisfied. Every row opens a concrete case in the user's units.
 3. **See it on the map.** Each node takes one of five states: only in the first, only in the second, in both and the same, in both and different, in conflict.
 
 A combination can be saved as a new draft and goes through review like any other. It is never an approved model on its own. The operations behind this mode are defined in [section 6](#operations-on-policy-models).
@@ -554,7 +631,8 @@ A combination can be saved as a new draft and goes through review like any other
 - **Colour carries meaning and nothing else.** Surfaces are neutral. Green marks an outcome supported by a clause, amber one that exists because a reviewer confirmed it, red a blocking finding, blue a change in this draft, and a grey hatch anything stale and being recomputed. The diagrams in this report already follow the first two.
 - **Never colour alone.** Every state also has a shape or a word, so the interface works for colour-blind users and in print.
 - **Typography separates voices.** The policy text is set like a document. Interface text uses one sans-serif family. Monospace appears only in the drawer that shows code. Money and counts use tabular figures so columns align.
-- **Light and dark themes** come from one set of design tokens, which also hold spacing, type sizes and the semantic colours.
+- **Motion explains a change and nothing else.** Transitions last 150 to 200 ms, keep the reader's place, and are off when the system asks for reduced motion.
+- **Light and dark themes** come from one set of design tokens, which also hold spacing, type sizes, radius, elevation, motion and the semantic colours. No screen uses a value that is not a token.
 
 ### Quality bar
 
@@ -570,11 +648,12 @@ These are proposed targets, to be tuned in the first sessions with users.
 | Learnability | A reviewer new to the product resolves a first finding within 15 minutes without help | Five observed sessions |
 | Usability score | System Usability Scale of 80 or above across those sessions. 68 is the commonly cited average | Questionnaire after each session |
 | Review speed | Median time to confirm or correct a proposal, recorded per clause | Product telemetry, no target until measured |
-| Recovery | No action without undo, no dialog without a way out | Design review |
+| Recovery | No action without undo, no dialog without a way out. History lists each field change as "from, to", and a revert is a new entry | Design review |
+| States | Every screen has designed loading, empty, error and locked states, in both themes | The experience gate in the plan |
 
 ### Design before build
 
-Draw the workspace, the finding card and the approval page as a clickable prototype on the pilot's real data, and put it in front of five reviewers before writing the editor. Change it, then build. This is the one step in the plan that needs people outside the project, and it is cheaper than discovering after phase 2 that review is slow.
+Build the design system first: tokens, both themes and the component set on a living style page. Then build the workspace, a review card and the approval page on it as a clickable prototype with the pilot's real data, and put it in front of five reviewers before writing the editor. Change it, then build. This is the one step in the plan that needs people outside the project, and it is cheaper than discovering after phase 2 that review is slow.
 
 ### Where the visual approach stops
 
@@ -615,15 +694,16 @@ Four operations take two models and return something a person can review. They a
 | `union(A, B, combining rule)` | Every record of both. The same ID with different content is listed for a choice | A case must satisfy both. Where they collide, the combining rule decides or a contradiction is raised | A draft model and findings |
 | `contradiction(A, B)` | A fact with two definitions. An output with two owners | The cases for which no outcome satisfies both, with a witness | Findings |
 
-Seven rules keep the results meaningful.
+Eight rules keep the results meaningful.
 
-1. **Align first.** The operations run over an alignment record that pairs the facts of the two models. A decision that reads an unaligned fact is left out of the behavioural result and listed, and every result states its coverage. In the pilot, two models that both say "LTV" on different value bases decide differently on New York loans and nowhere else. A union by name would have hidden that.
+1. **Align first.** The operations run over an alignment record that pairs the facts of the two models. A decision that reads an unaligned fact is left out of the behavioural result and listed, and every result states its coverage. In the pilot, two models that both say "LTV" on different value bases decide differently on New York loans and nowhere else. A union by name would have hidden that. An alignment is a stored, versioned record. A model may suggest pairs, a reviewer confirms or overrides each one, and an operation pins the version it used, so a later re-match never changes a past result.
 2. **Two levels, always labelled.** The record level says what was edited. The behaviour level says what it does. Neither replaces the other.
 3. **The kind of statement selects the meaning.** Decision rules and definitions are compared as functions: the same inputs must give the same output. Obligations, prohibitions and permissions are compared as constraints on a case. The pilot shows how much this matters. Read as definitions, revisions A and B contradict each other on every case where they differ. Read as duties, they never do, and B simply demands more.
 4. **Say which way the operation runs.** Putting two sets of rules together narrows the set of cases that comply, and keeping only shared rules widens it. The interface asks the question in words, "what holds if both are in force", and never shows a bare set symbol.
 5. **Combining rules are chosen and recorded.** The default is to stop on a contradiction. The alternatives are that a named authority prevails, that the later effective date prevails, or, for duties with an order between them, that the stricter one prevails. None is inferred. Each choice shows its consequences before it is saved: in the pilot, letting an invented rule prevail over revision B left exactly the behaviour of revision A.
 6. **Results are derived.** Each carries the digests of both inputs and of the alignment, and is stale when any of them changes. A union becomes a draft and goes through review.
-7. **A merge is checked by behaviour.** A three-way merge is a union relative to a common ancestor. After it, the cases the merge changes from the base must be the cases either branch changed. If not, the merge raises a finding with a witness.
+7. **Relations between rules are proved, not guessed.** A comparison may say that one rule is the same as another, stricter than it, or a refinement of it. Each label is stated only when the solver proves the implication over the aligned facts, and is otherwise shown as a suggestion. In the pilot, "B is stricter than A" is the proved statement that B implies A.
+8. **A merge is checked by behaviour.** A three-way merge is a union relative to a common ancestor. After it, the cases the merge changes from the base must be the cases either branch changed. If not, the merge raises a finding with a witness.
 
 **Measured on the pilot.** [`research/mi_pilot/policy_ops.py`](../research/mi_pilot/policy_ops.py) holds revisions A and B as seven records each, compiles the insurance decision from the records, and asks the solver 22 questions. All returned the expected answer. Policy C, "no insurance at or below 80", is invented for the test.
 
@@ -635,13 +715,14 @@ Seven rules keep the results meaningful.
 | A loan that cannot comply with both B and C | Found, and only inside the region B added |
 | Merge of a branch that moves 80 to 78 with a branch that adds "at or below 80, not required" | No record conflict. The merged decision equals the base, so the threshold change is gone |
 
-The full list is in [the pilot's README](../research/mi_pilot/README.md). The merge row is the case for rule 7. The second branch adds a restatement that changes nothing by itself and touches a different record. Merged, it overrides the new threshold on exactly the loans the first branch meant to catch.
+The full list is in [the pilot's README](../research/mi_pilot/README.md). The merge row is the case for rule 8. The second branch adds a restatement that changes nothing by itself and touches a different record. Merged, it overrides the new threshold on exactly the loans the first branch meant to catch.
 
 The contradiction rows give a cheap routine for rule changes. While each policy constrains one case at a time, and the previous revision had no contradiction with the policies it is combined with, a new revision can only introduce one inside its difference from the previous revision. Only that region needs testing.
 
 **Limits.**
 
 - A behavioural intersection is a region, and a region does not come back as readable rules. The product shows it with cases. Writing it as sentences is rule synthesis, which this plan does not attempt.
+- The operations take two models. Questions over more, such as "required by at least two of these three", are later work and reduce to the same queries.
 - Equivalence is stated for complete inputs. Two models equal on every complete case can still differ when a fact is missing.
 - On the vocabulary, a term absent from one policy is not denied by it. Differences of vocabulary are reported at the record level only.
 - Prior work and what other products offer are covered in the [product review](policy-workbench-product-review.md#prior-work).
@@ -677,7 +758,7 @@ Rows that fail the contract are reported and never repaired silently. A defaulte
 
 ## 8. Policy quality findings
 
-Every finding has the same anatomy: a kind, a severity, the clauses involved, a concrete witness case, an explanation, a short list of structured resolutions, and a disposition recorded with a name. Publication is blocked while a blocking finding is open.
+Every finding has the same anatomy: a kind, a severity, the clauses involved, a concrete witness case, an explanation, a short list of structured resolutions, and a disposition recorded with a name. A contradiction also names what collides: a threshold, an outcome, a time limit or a scope. The queue orders findings by severity and then by how many decisions depend on the records involved. Publication is blocked while a blocking finding is open.
 
 | Finding | How it is detected | Evidence | Typical resolutions offered |
 | --- | --- | --- | --- |
@@ -693,6 +774,7 @@ Every finding has the same anatomy: a kind, a severity, the clauses involved, a 
 | Underspecification | A numeric test with no unit, scale or rounding. A total output with no default. A term defined in two places | Static checks on the model and the vocabulary | Bind the definition, confirm the default |
 | Ambiguity | See below | Disagreement with a witness, or a pattern match | Choose a reading, keep both as unresolved, request amended text |
 | Uncovered text | A clause mapped to nothing | Clause inventory | Map it, exclude it with a reason |
+| Unverified citation | The excerpt a record cites is located in the source text and scored. An exact match passes, and anything weaker is raised | Static check, with the score and the nearest span | Re-anchor to the right span, correct the excerpt, reject the proposal |
 
 **Ambiguity needs three detectors, and none is complete.**
 
@@ -767,7 +849,7 @@ clerk run policy.catala_en --scope=MortgageInsurance --input case.json --output-
 
 The brief asks for formal verification of "semantic equivalence between the approved decision graph and generated Catala code". That exact claim is not available at the start. For a decision whose inputs are finite, running every input through both is a complete check relative to the interpreter. For anything with money or dates the claim is "tested on these cases, and structurally identical". The product should say so in those words.
 
-A stronger check is possible later and belongs in the last phase of the execution plan: read the emitted Catala back into the IR with an independently written reader, and ask the solver whether the two IRs are equivalent on all inputs. That is translation validation. It would catch emitter defects for all inputs, and it would still rest on this project's understanding of Catala's semantics, which is why the differential runs against the real interpreter stay.
+A stronger check is possible later and belongs after release 1.0 in the plan: read the emitted Catala back into the IR with an independently written reader, and ask the solver whether the two IRs are equivalent on all inputs. That is translation validation. It would catch emitter defects for all inputs, and it would still rest on this project's understanding of Catala's semantics, which is why the differential runs against the real interpreter stay.
 
 ### Obligations for every decision and revision
 
@@ -883,6 +965,8 @@ stateDiagram-v2
 
 The API never guesses. Missing context returns `unknown`, and a bundle that fails its integrity check is not served. Before a new version takes effect it should run in shadow next to the current one on live requests, with differences reported and no effect on answers. The first deployments should be decision support, with a person taking the decision. Automated use in lending or any other regulated setting is a separate approval with its own legal review, and this plan does not grant it.
 
+**Controls and agents, after the MVP.** Controls gain a register with an owner, a status and a link to evidence, and export for audit. Agents get typed read tools whose answers carry the clause citations and the bundle digest. An agent can propose a command. It cannot apply one.
+
 **Data handling.** Real sources, datasets, traces and generated code that contains excerpts stay in access-controlled storage outside Git. Use opaque case IDs and redacted reports. Define retention for inputs and traces, and report a replay as unavailable when its case has been deleted. Model-assisted extraction is opt-in per document. Case data is never sent to a language model.
 
 ## 13. Technology choices and trade-offs
@@ -890,7 +974,7 @@ The API never guesses. Missing context returns `unknown`, and a bundle that fail
 | Concern | Recommendation | Alternatives considered | Why |
 | --- | --- | --- | --- |
 | Model store | PostgreSQL 18 or later as the system of record: content-addressed record versions, revision membership, a typed relation table, an event log and a temporal key on publications. Canonical JSON bundles for export, review in Git and reproducible evidence | JSON files with a SQLite index. A dedicated graph database. Apache AGE as the store | Other people deploy an open-source platform and several of them edit at once, which needs transactions, a stale-parent check, an audit log and a job queue from the first service release. The probe answered every graph and set question in plain SQL. A second store, or an extension holding its own copy, is a second place for the truth to live |
-| Graph queries | Recursive SQL over the relation table. An optional read-only Apache AGE projection for exploring in Cypher. SQL property graphs when PostgreSQL ships them | Cypher for impact queries | Measured in [the execution plan](../pilicy-formal-development-simulation.md#2-storage-postgresql-as-the-system-of-record): the recursive query stayed under a millisecond where the path-walking query took 22 seconds |
+| Graph queries | Recursive SQL over the relation table. An optional read-only Apache AGE projection for exploring in Cypher. SQL property graphs when PostgreSQL ships them | Cypher for impact queries | Measured in [the storage design](#storage): the recursive query stayed under a millisecond where the path-walking query took 22 seconds |
 | Service | Python with FastAPI and Pydantic | A separate service in another language | The compiler, evaluator and agents are Python. One language keeps the solo-maintainer cost down |
 | Canvas | React and TypeScript, React Flow for both canvases, ELK for automatic layout, a grid for decision tables | bpmn.io's DMN editor. Blockly. Cytoscape.js | The DMN editor is mature and would tie the model to DMN and FEEL, which have no base-rule-and-exception form. The existing DMN exports stay as views. Blockly guarantees well-formed input and is not a flowchart. Cytoscape draws large graphs well and edits poorly |
 | Interface components | Accessible unstyled primitives such as Radix UI, styled with Tailwind CSS and one set of design tokens | A full kit such as Material UI or Ant Design | A full kit is faster to start, makes the product look like every other tool built on it, and its styling fights a custom canvas. Primitives give correct keyboard and screen-reader behaviour and leave the look to the tokens |
@@ -903,7 +987,7 @@ The API never guesses. Missing context returns `unknown`, and a bundle that fail
 | Mapping | A small declarative mapping record applied with pandas, which is already a dependency | SQL or dbt. A general transformation language | A mapping must be readable and checkable by a reviewer. General code is neither |
 | Background work | A jobs table in PostgreSQL claimed with `SKIP LOCKED`, with `LISTEN` and `NOTIFY` to wake workers and the browser | A message broker. A workflow engine | One service to deploy. Nothing measured justifies more |
 | Packaging and delivery | One Python distribution with optional extras and a `src` layout, a lock file with hashes, container images, and one compose file that starts the database, the service, the Catala runner and the web application | Several distributions from the start. Kubernetes manifests first | One maintainer. Split a package out when someone outside needs it alone. Add a Helm chart when someone asks to run it on a cluster |
-| Identity | OpenID Connect against any provider, from phase 4. A single local user before that | Building accounts and passwords | Every adopting organization already has a provider |
+| Identity | OpenID Connect against any provider, from release 0.6. A single local user before that | Building accounts and passwords | Every adopting organization already has a provider |
 | Extraction | The existing agents, plus several independent formalizations per clause for disagreement | A single direct text-to-Catala generator | A direct generator gives reviewers a second reading to reconcile and hides the model. It remains useful as one more independent formalization |
 
 ## 14. Failure modes and what to do about them
@@ -917,7 +1001,7 @@ The API never guesses. Missing context returns `unknown`, and a bundle that fail
 | 5 | A unit or basis error in a mapping shifts every result | Files store ratios, cents and codes differently | Profile checks, required sign-off per binding, cross-check of computed facts against the file's own |
 | 6 | The emitter and a runtime disagree on numbers | Rounding and division differ between languages. The pilot's seeded rounding defect was invisible to hand-named cases | Money as integer cents. Named rounding functions with conformance tests. Generated boundary cases at the rounding scale |
 | 7 | A solver query times out or leaves the decidable fragment | Ratios and products of inputs | Restrict the first language. Linearize ratio tests. Treat `unknown` as blocking and say which construct caused it |
-| 8 | Re-extraction overwrites human work | Extraction is not deterministic | Proposals only, diffed against the approved model |
+| 8 | Re-extraction overwrites human work | Extraction is not deterministic | Proposals only, diffed against the approved model. Each run records its model and prompt version, so a changed proposal can be traced to a changed text or to changed tooling |
 | 9 | Charts become unreadable | Real decisions have many conditions | Table view, sub-decisions, a size warning |
 | 10 | Stale evidence is shown against a newer model | Background jobs finish late | Bind results to digests and discard mismatches |
 | 11 | A suite count is read as portfolio impact | Both are "number of cases changed" | Separate tables, origin labels, denominators always shown |
@@ -929,3 +1013,4 @@ The API never guesses. Missing context returns `unknown`, and a bundle that fail
 | 17 | A graph extension becomes a second copy of the model | It is the obvious way to add "graph capability", and AGE stores each graph in its own tables | Tables are the record. Any graph view is rebuilt from them and is read-only |
 | 18 | The project is open and nobody can run it | Today a newcomer needs their own documents and a paid model key, and there is no package or release | A compose quickstart on an openly licensed example, with no key needed, is an exit test of the first service release |
 | 19 | The formats change under early adopters | A young project changes its schemas often | Version the model, IR, bundle and command formats separately from the code. Publish a conformance suite. Migrate old bundles in CI |
+| 20 | Coverage reads as complete while a requirement was never split out as a clause | Coverage is counted against what the splitter found | Split on document structure and show any text that falls between clauses. Flagging likely requirements inside excluded text is a later aid, and is itself a model's judgment |
