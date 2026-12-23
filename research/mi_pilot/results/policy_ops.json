@@ -1,0 +1,270 @@
+{
+ "z3": "5.5.0",
+ "groups": [
+  {
+   "group": "compiled records against the pilot's own encoding",
+   "queries": [
+    {
+     "search_for": "a case where records A and the pilot encoding at 80 disagree",
+     "result": "unsat",
+     "expected": "unsat"
+    },
+    {
+     "search_for": "a case where records B and the pilot encoding at 78 disagree",
+     "result": "unsat",
+     "expected": "unsat"
+    }
+   ]
+  },
+  {
+   "group": "definition reading: A and B each define pmi_required",
+   "queries": [
+    {
+     "search_for": "difference: a case the two decide differently",
+     "result": "sat",
+     "expected": "sat",
+     "witness": {
+      "appraised": "2001",
+      "conv": "True",
+      "coop": "False",
+      "enh": "False",
+      "has_appraisal": "True",
+      "ny": "True",
+      "orig_value": "2002",
+      "purchase": "False",
+      "sales": "2000",
+      "upb": "1601"
+     }
+    },
+    {
+     "search_for": "difference: such a case outside 78 < LTV <= 80 with the other guards true, or none inside it",
+     "result": "unsat",
+     "expected": "unsat"
+    },
+    {
+     "search_for": "intersection: a case the two decide the same way",
+     "result": "sat",
+     "expected": "sat",
+     "witness": {
+      "appraised": "1",
+      "conv": "True",
+      "coop": "False",
+      "enh": "False",
+      "has_appraisal": "True",
+      "ny": "True",
+      "orig_value": "2",
+      "purchase": "True",
+      "sales": "2",
+      "upb": "1"
+     }
+    },
+    {
+     "search_for": "union: a case in that region where one answer satisfies both definitions",
+     "result": "unsat",
+     "expected": "unsat"
+    }
+   ]
+  },
+  {
+   "group": "obligation reading: A and B each say when insurance must be in place",
+   "queries": [
+    {
+     "search_for": "union of A and B: a loan that cannot comply with both",
+     "result": "unsat",
+     "expected": "unsat"
+    },
+    {
+     "search_for": "a loan that complies with B and breaks A",
+     "result": "unsat",
+     "expected": "unsat"
+    },
+    {
+     "search_for": "difference B minus A: a loan that complies with A and breaks B",
+     "result": "sat",
+     "expected": "sat",
+     "witness": {
+      "appraised": "2002",
+      "conv": "True",
+      "coop": "False",
+      "enh": "False",
+      "has_appraisal": "False",
+      "has_mi": "False",
+      "ny": "False",
+      "orig_value": "2001",
+      "purchase": "False",
+      "sales": "2003",
+      "upb": "1601"
+     }
+    },
+    {
+     "search_for": "that difference being anything other than an uninsured loan in the region",
+     "result": "unsat",
+     "expected": "unsat"
+    },
+    {
+     "search_for": "intersection: a loan on which 'complies with A or with B' and 'complies with A' differ",
+     "result": "unsat",
+     "expected": "unsat"
+    }
+   ]
+  },
+  {
+   "group": "contradiction with hypothetical policy C: no insurance at or below 80",
+   "queries": [
+    {
+     "search_for": "union of A and C: a loan that cannot comply with both",
+     "result": "unsat",
+     "expected": "unsat"
+    },
+    {
+     "search_for": "union of B and C: a loan that cannot comply with both",
+     "result": "sat",
+     "expected": "sat",
+     "witness": {
+      "appraised": "2",
+      "conv": "True",
+      "coop": "False",
+      "enh": "False",
+      "has_appraisal": "False",
+      "ny": "False",
+      "orig_value": "10000",
+      "purchase": "False",
+      "sales": "1",
+      "upb": "7801"
+     }
+    },
+    {
+     "search_for": "that contradiction outside the B-minus-A region, or a region loan without it",
+     "result": "unsat",
+     "expected": "unsat"
+    },
+    {
+     "search_for": "B with C given priority: a loan that cannot comply",
+     "result": "unsat",
+     "expected": "unsat"
+    },
+    {
+     "search_for": "B with C given priority, against A with C: a loan they treat differently",
+     "result": "unsat",
+     "expected": "unsat"
+    }
+   ]
+  },
+  {
+   "group": "alignment: two models that both say LTV, on different value bases",
+   "queries": [
+    {
+     "search_for": "a loan they decide differently",
+     "result": "sat",
+     "expected": "sat",
+     "witness": {
+      "appraised": "10000",
+      "conv": "True",
+      "coop": "False",
+      "enh": "False",
+      "has_appraisal": "True",
+      "ny": "True",
+      "orig_value": "10001",
+      "purchase": "False",
+      "sales": "9999",
+      "upb": "8001"
+     }
+    },
+    {
+     "search_for": "such a loan outside New York",
+     "result": "unsat",
+     "expected": "unsat"
+    }
+   ]
+  },
+  {
+   "group": "three-way merge of base A, branch X (80 to 78) and branch Y (adds a restatement)",
+   "queries": [
+    {
+     "search_for": "branch Y alone: a case it decides differently from the base",
+     "result": "unsat",
+     "expected": "unsat"
+    },
+    {
+     "search_for": "merged model: a case it decides differently from the base",
+     "result": "unsat",
+     "expected": "unsat"
+    },
+    {
+     "search_for": "merged model: a case it decides differently from branch X",
+     "result": "sat",
+     "expected": "sat",
+     "witness": {
+      "appraised": "2",
+      "conv": "True",
+      "coop": "False",
+      "enh": "False",
+      "has_appraisal": "False",
+      "ny": "False",
+      "orig_value": "10000",
+      "purchase": "False",
+      "sales": "1",
+      "upb": "7801"
+     }
+    },
+    {
+     "search_for": "a case changed by X or Y and not by the merge, or the reverse",
+     "result": "sat",
+     "expected": "sat",
+     "witness": {
+      "appraised": "10000",
+      "conv": "True",
+      "coop": "False",
+      "enh": "False",
+      "has_appraisal": "True",
+      "ny": "True",
+      "orig_value": "10001",
+      "purchase": "False",
+      "sales": "10001",
+      "upb": "7801"
+     }
+    }
+   ]
+  }
+ ],
+ "structural": {
+  "a_against_b": {
+   "difference": {
+    "only_left": [],
+    "only_right": [],
+    "changed": [
+     "rule:pmi_rule",
+     "rule:standard_rule"
+    ]
+   },
+   "intersection": [
+    "fact:mi_ltv_percent",
+    "fact:mi_value",
+    "rule:absence_429",
+    "rule:pmi_enhancement",
+    "rule:standard_enhancement"
+   ],
+   "union": {
+    "records": 7,
+    "needing_a_choice": [
+     "rule:pmi_rule",
+     "rule:standard_rule"
+    ]
+   }
+  },
+  "merge": {
+   "conflicts": [],
+   "records": 8,
+   "changed_from_base": {
+    "only_left": [],
+    "only_right": [
+     "rule:pmi_at_or_below_80"
+    ],
+    "changed": [
+     "rule:pmi_rule",
+     "rule:standard_rule"
+    ]
+   }
+  }
+ }
+}

@@ -1,0 +1,86 @@
+# Mortgage insurance requirement (pilot)
+
+Hand-written for the workbench pilot. Headings name the Selling Guide
+topics each definition was read from (edition published 2 September 2026).
+No mortgage specialist has reviewed this reading.
+
+```catala-metadata
+declaration enumeration Transaction:
+  -- Purchase
+  -- Refinance
+
+declaration scope MortgageInsurance:
+  input conventional_first content boolean
+  input transaction content Transaction
+  input in_new_york content boolean
+  input other_credit_enhancement content boolean
+  input upb content money
+  input sales_price content money
+  input appraised_value content money
+  input origination_value content money
+  internal standard_value content money
+  internal mi_value content money
+  internal standard_pmi_required content boolean
+  output mi_ltv_percent content integer
+  output standard_ltv_percent content integer
+  output pmi_required content boolean
+  output mi_absence_reason_429 content boolean
+
+declaration ltv_whole_percent content integer
+  depends on balance content money, value content money
+  equals
+    let hundredths equals integer of ((balance / value) * 10000.0) in
+    integer of (decimal of (hundredths + 99) / 100.0)
+```
+
+## B7-1-01 General Requirements: value basis
+
+```catala
+scope MortgageInsurance:
+  definition standard_value equals
+    match transaction with pattern
+    -- Purchase:
+      if sales_price <= appraised_value then sales_price else appraised_value
+    -- Refinance: origination_value
+
+  label standard_basis definition mi_value equals standard_value
+```
+
+## B7-1-01 LTV Ratio Determination in New York State
+
+```catala
+scope MortgageInsurance:
+  exception standard_basis
+  definition mi_value under condition in_new_york
+  consequence equals appraised_value
+```
+
+## B2-1.2-01 Calculation of the LTV Ratio
+
+```catala
+scope MortgageInsurance:
+  definition mi_ltv_percent equals ltv_whole_percent of upb, mi_value
+  definition standard_ltv_percent equals ltv_whole_percent of upb, standard_value
+```
+
+## B7-1-01 General Requirements: primary mortgage insurance
+
+```catala
+scope MortgageInsurance:
+  label pmi_rule definition pmi_required equals
+    conventional_first and mi_ltv_percent > 80
+
+  exception pmi_rule
+  definition pmi_required under condition other_credit_enhancement
+  consequence equals false
+
+  label standard_rule definition standard_pmi_required equals
+    conventional_first and standard_ltv_percent > 80
+
+  exception standard_rule
+  definition standard_pmi_required under condition other_credit_enhancement
+  consequence equals false
+
+  definition mi_absence_reason_429 equals
+    in_new_york and (not pmi_required) and standard_pmi_required
+```
